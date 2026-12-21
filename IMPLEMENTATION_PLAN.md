@@ -1652,17 +1652,17 @@ Parallel tracks: P2 ∥ P3 after P1; after P5: P6 (deploy) ∥ P7 (frontend) ∥
 ### CORE PATH
 
 #### P0 — Repository, tooling and AI provider verification (5 h) · depends: none
-- [ ] **P0-T01** `git init`; `main`; `.gitignore`, `.dockerignore`, `.editorconfig`, `.gitattributes`.
-- [ ] **P0-T02** Commit `docs/PROBLEM_STATEMENT.md` unchanged; add a CI check that fails if its hash changes.
-- [ ] **P0-T03** pnpm workspace (`apps/*`, `packages/*`), Node 22 engines, strict `tsconfig.base.json`.
-- [ ] **P0-T04** ESLint (typescript-eslint, no-floating-promises, ban `sql.raw` outside migrations), Prettier, lint-staged, gitleaks pre-commit.
-- [ ] **P0-T05** Fastify skeleton with exact `GET /api/health`; `app.ts` factory.
-- [ ] **P0-T06** Vite React TS + Tailwind skeleton; dev proxy `/api`, `/ws`.
-- [ ] **P0-T07** `packages/shared` with zod; build consumed by both apps.
-- [ ] **P0-T08** Vitest in every package.
-- [ ] **P0-T09** `config/env.ts` (zod) with production/test isolation guards; `.env.example`.
-- [ ] **P0-T10** CI: lint, typecheck, unit, gitleaks; root scripts incl. `verify:p0`.
-- [ ] **P0-T11** Verify the real LLM account before any AI code: model ids, pricing, per-minute/per-day quotas and spend-cap support for the project's account, from the provider console/docs; record in `docs/AI_GUARDRAILS.md` with the date; compute worst-case monthly cost from §12.7. Needs the account owner: if no key/console access is available, record it as an open blocker (does not block P1–P8).
+- [x] **P0-T01** `git init`; `main`; `.gitignore`, `.dockerignore`, `.editorconfig`, `.gitattributes`.
+- [x] **P0-T02** Commit `docs/PROBLEM_STATEMENT.md` unchanged; add a CI check that fails if its hash changes.
+- [x] **P0-T03** pnpm workspace (`apps/*`, `packages/*`), Node 22 engines, strict `tsconfig.base.json`.
+- [x] **P0-T04** ESLint (typescript-eslint, no-floating-promises, ban `sql.raw` outside migrations), Prettier, lint-staged, gitleaks pre-commit.
+- [x] **P0-T05** Fastify skeleton with exact `GET /api/health`; `app.ts` factory.
+- [x] **P0-T06** Vite React TS + Tailwind skeleton; dev proxy `/api`, `/ws`.
+- [x] **P0-T07** `packages/shared` with zod; build consumed by both apps.
+- [x] **P0-T08** Vitest in every package.
+- [x] **P0-T09** `config/env.ts` (zod) with production/test isolation guards; `.env.example`.
+- [x] **P0-T10** CI: lint, typecheck, unit, gitleaks; root scripts incl. `verify:p0`.
+- [x] **P0-T11** _(public facts recorded in docs/AI_GUARDRAILS.md; account-specific quotas, model choice and spend cap remain open blockers for P9)_ Verify the real LLM account before any AI code: model ids, pricing, per-minute/per-day quotas and spend-cap support for the project's account, from the provider console/docs; record in `docs/AI_GUARDRAILS.md` with the date; compute worst-case monthly cost from §12.7. Needs the account owner: if no key/console access is available, record it as an open blocker (does not block P1–P8).
 
 Gate `pnpm verify:p0` (format check, lint, typecheck, unit, build). Acceptance: clean clone builds; health body exact; P0-T11 recorded (figures or explicit blocker). Commit `chore: initialise monorepo, tooling, CI and health endpoint`.
 

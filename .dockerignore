@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+**/coverage
+.git
+.github
+.husky
+reports
+playwright-report
+test-results
+*.log

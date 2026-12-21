@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+reports/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.vite/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
