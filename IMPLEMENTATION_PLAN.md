@@ -1667,19 +1667,21 @@ Parallel tracks: P2 ∥ P3 after P1; after P5: P6 (deploy) ∥ P7 (frontend) ∥
 Gate `pnpm verify:p0` (format check, lint, typecheck, unit, build). Acceptance: clean clone builds; health body exact; P0-T11 recorded (figures or explicit blocker). Commit `chore: initialise monorepo, tooling, CI and health endpoint`.
 
 #### P1 — Database schema and migrations (5–6 h) · depends: P0
-- [ ] **P1-T01** pg pool with int8 → number parser (safe-integer guard); `withTransaction` with retry on 40001/40P01.
-- [ ] **P1-T02** Users (lower-case email check, no citext), teams, players.
-- [ ] **P1-T03** `match_streams`, `matches` with two-step deferred circular FK, partial unique live index.
-- [ ] **P1-T04** `innings` with live-state columns and `UNIQUE(id, match_id)`.
-- [ ] **P1-T05** `balls` with immutable fact snapshot columns, composite FK, `UNIQUE(stream_id, seq)`, immutability trigger.
-- [ ] **P1-T06** Projections `batting_stats`, `bowling_stats`.
-- [ ] **P1-T07** `overs` keyed `(match_id, innings_no, over_index)`, `predictions` (composite FK, unique), `prediction_results` (PK), `leaderboard_entries`.
-- [ ] **P1-T08** Chat (`chat_seq`, `chat_streams`), moderation results, `rate_limit_events`, `ai_commentary` (facts jsonb), `innings_summaries`, `outbox_events` (lease columns), `ball_publications`, `push_subscriptions`, `admin_audit_log`.
-- [ ] **P1-T09** Review generated SQL by hand: only single-row CHECKs, correct FK order, indexes per §6.
-- [ ] **P1-T10** Idempotent seed (4 fictional teams × 11 players, `demo` stream with random `stream_instance_id`).
-- [ ] **P1-T11** Constraint tests: duplicate seq, duplicate prediction, duplicate result, cross-cycle ball/innings mismatch, ball UPDATE blocked.
+- [x] **P1-T01** pg pool with int8 → number parser (safe-integer guard); `withTransaction` with retry on 40001/40P01.
+- [x] **P1-T02** Users (lower-case email check, no citext), teams, players.
+- [x] **P1-T03** `match_streams`, `matches` with two-step deferred circular FK, partial unique live index.
+- [x] **P1-T04** `innings` with live-state columns and `UNIQUE(id, match_id)`.
+- [x] **P1-T05** `balls` with immutable fact snapshot columns, composite FK, `UNIQUE(stream_id, seq)`, immutability trigger.
+- [x] **P1-T06** Projections `batting_stats`, `bowling_stats`.
+- [x] **P1-T07** `overs` keyed `(match_id, innings_no, over_index)`, `predictions` (composite FK, unique), `prediction_results` (PK), `leaderboard_entries`.
+- [x] **P1-T08** Chat (`chat_seq`, `chat_streams`), moderation results, `rate_limit_events`, `ai_commentary` (facts jsonb), `innings_summaries`, `outbox_events` (lease columns), `ball_publications`, `push_subscriptions`, `admin_audit_log`.
+- [x] **P1-T09** Review generated SQL by hand: only single-row CHECKs, correct FK order, indexes per §6.
+- [x] **P1-T10** Idempotent seed (4 fictional teams × 11 players, `demo` stream with random `stream_instance_id`).
+- [x] **P1-T11** Constraint tests: duplicate seq, duplicate prediction, duplicate result, cross-cycle ball/innings mismatch, ball UPDATE blocked.
 
-Gate `pnpm verify:p1` (migrate up on empty `_test` DB, seed twice, constraint tests). Commit `feat(db): schema, constraints, migrations and seed`.
+Gate `pnpm verify:p1` (migrate up on empty `_test` DB, seed twice, constraint tests).
+
+_Implementation notes (2026-12-21):_ `ball_publications` uses PK `(stream_id, seq)` rather than `seq` alone; `chat_messages`, `balls` and `match_streams.current_match_id` use composite FKs so rows cannot cross streams; local and CI tests run against a disposable PostgreSQL 16 container (`infra/docker-compose.test.yml`, port 5433). A test caught three CHECKs that NULL could satisfy (`innings_target`, `balls_target`, `players_bowl_type`); all now require `IS NOT NULL` explicitly. Commit `feat(db): schema, constraints, migrations and seed`.
 
 #### P2 — Authentication and roles (5 h) · depends: P1 · parallel with P3
 - [ ] **P2-T01** argon2id module with dummy-hash timing equalisation.
