@@ -142,7 +142,7 @@ export class Hub {
     for (const t of this.timers) clearInterval(t);
     this.timers = [];
     this.server?.off('upgrade', this.onUpgrade);
-    for (const c of this.conns) c.close(WS_CLOSE.goingAway, 'server_shutdown');
+    for (const c of this.conns) c.close(WS_CLOSE.serviceRestart, 'server_restart');
     const client = this.listenClient;
     this.listenClient = null;
     await client?.end().catch(() => undefined);

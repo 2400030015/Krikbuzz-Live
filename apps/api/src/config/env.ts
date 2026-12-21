@@ -44,6 +44,8 @@ const EnvSchema = z.object({
     .string()
     .regex(/^[a-z0-9-]{1,32}$/)
     .default('demo'),
+  /** Built web app served same-origin (plan §4.1); unset = API only. */
+  PUBLIC_DIR: z.string().min(1).optional(),
   /** WebSocket connections allowed per client IP (plan §9.1); raise for load-test origins. */
   WS_MAX_CONN_PER_IP: z.coerce.number().int().min(1).max(100_000).default(200),
   /** Bearer token for GET /api/metrics; the endpoint is 404 when unset. */

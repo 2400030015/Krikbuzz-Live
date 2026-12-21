@@ -1,13 +1,18 @@
+# Never send secrets, dependencies, VCS data or test artefacts to the build context.
 .env
 .env.*
 !.env.example
 **/node_modules
 **/dist
 **/coverage
+**/*.tsbuildinfo
 .git
 .github
 .husky
+.vscode
+.idea
 reports
 playwright-report
 test-results
-*.log
+infra
+**/*.log

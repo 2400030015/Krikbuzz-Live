@@ -28,7 +28,9 @@
     "loadtest:local": "tsx tools/loadtest/local-gate.ts",
     "loadtest:fanout": "tsx tools/loadtest/ws-fanout.ts",
     "loadtest:chaos": "tsx tools/loadtest/reconnect-chaos.ts",
-    "verify:p5": "pnpm verify:p4 && pnpm loadtest:local"
+    "verify:p5": "pnpm verify:p4 && pnpm loadtest:local",
+    "test:contract": "pnpm --filter @krikbuzz/api test:contract",
+    "verify:p6": "pnpm verify:p5 && pnpm test:contract"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [

@@ -1,0 +1,82 @@
+# Production stack, core single instance (plan §18.2). From the repository root on the VM:
+#   docker compose -f infra/docker-compose.yml --env-file .env up -d
+name: krikbuzz
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: '5' }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: krikbuzz
+      POSTGRES_USER: krikbuzz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U krikbuzz -d krikbuzz']
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *logging
+    networks: [edge]
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+    restart: unless-stopped
+    logging: *logging
+    networks: [edge]
+
+  # One-shot: forward-only migrations, then the idempotent seed (teams, players, demo stream).
+  migrate:
+    image: ${API_IMAGE:?set API_IMAGE in .env}
+    command: ['sh', '-c', 'node dist/migrate.js && node dist/seed.js']
+    env_file: ${ENV_FILE:-../.env}
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+    networks: [edge]
+
+  api:
+    image: ${API_IMAGE}
+    env_file: ${ENV_FILE:-../.env}
+    environment:
+      INSTANCE_ID: api-1
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging: *logging
+    networks: [edge]
+
+  caddy:
+    image: caddy:2
+    ports: ['80:80', '443:443']
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      UPSTREAMS: ${UPSTREAMS:-api:3000}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api]
+    restart: unless-stopped
+    logging: *logging
+    networks: [edge]
+
+# Fixed subnet so the API can trust Caddy's X-Forwarded-For (TRUST_PROXY=172.28.0.0/24).
+networks:
+  edge:
+    ipam:
+      config: [{ subnet: 172.28.0.0/24 }]
+
+volumes:
+  pgdata: {}
+  caddy_data: {}
+  caddy_config: {}

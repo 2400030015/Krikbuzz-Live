@@ -151,4 +151,10 @@ export const ServerFrameSchema = z.discriminatedUnion('type', [
 export type ServerFrame = z.infer<typeof ServerFrameSchema>;
 
 /** WebSocket close codes used by the hub (plan §9.3, §9.7). */
-export const WS_CLOSE = { goingAway: 1001, internal: 1011, slowConsumer: 4008 } as const;
+export const WS_CLOSE = {
+  goingAway: 1001,
+  internal: 1011,
+  /** Server restarting (plan §18.4): reconnect with the last seq. */
+  serviceRestart: 1012,
+  slowConsumer: 4008,
+} as const;

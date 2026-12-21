@@ -1750,15 +1750,17 @@ _Implementation notes (2026-12-21):_ The hub (`apps/api/src/modules/realtime/`) 
 
 #### P6 — Early production deployment (4–5 h) · depends: P5
 - [ ] **P6-T01** Provision India-region VM, domain, Docker, firewall (80/443 only).
-- [ ] **P6-T02** Dockerfile (multi-stage, non-root, node healthcheck) and `.dockerignore`.
-- [ ] **P6-T03** `infra/docker-compose.yml`, `Caddyfile` with `{$UPSTREAMS}`, production `.env` (outside git).
+- [x] **P6-T02** Dockerfile (multi-stage, non-root, node healthcheck) and `.dockerignore`.
+- [x] **P6-T03** `infra/docker-compose.yml`, `Caddyfile` with `{$UPSTREAMS}`, production `.env` (outside git).
 - [ ] **P6-T04** Deploy with the §18.2 commands; provision admin via `create-admin`.
-- [ ] **P6-T05** Contract tests tagged `@deployable-p6` against `BASE_URL`: health, auth, matches, balls, simulate, WebSocket. Prediction, chat and Ask contract tests are added to the remote run in P13, when those features exist.
+- [x] **P6-T05** Contract tests tagged `@deployable-p6` against `BASE_URL`: health, auth, matches, balls, simulate, WebSocket. Prediction, chat and Ask contract tests are added to the remote run in P13, when those features exist.
 - [ ] **P6-T06** External 50-client load test against the live link (≥ 100 balls); results stored as "early, pre-UI".
 - [ ] **P6-T07** Uptime monitor; log rotation.
 - [ ] **P6-T08** `deploy.yml` with post-deploy contract tests and rollback.
 
 Gate: live URL passes the P6 contract subset + load acceptance (§16.4, without the chat/AI traffic that does not exist yet). Commit `chore(deploy): early production deployment with caddy and compose`.
+
+_Implementation notes (2026-12-21, repository half; the live half waits on the VM and domain):_ `apps/api/Dockerfile` is multi-stage on `node:22-bookworm-slim`: `pnpm fetch`, then build (shared, web, api), then `pnpm deploy --prod --legacy`. The runtime runs as the non-root `node` user, has no dev dependencies, includes the migrations, serves the web build from `/app/public` (`PUBLIC_DIR`; hashed assets immutable, `index.html` no-cache, SPA fallback only for HTML GETs outside `/api` and `/ws`), and uses `HEALTHCHECK node dist/healthcheck.js` (liveness only). Image size 398 MB. `infra/docker-compose.yml` follows §18.2. The migrate service also runs the idempotent seed. There is a fixed `edge` subnet (172.28.0.0/24) so `TRUST_PROXY` trusts only Caddy, json-file log rotation (10 MB × 5), and `ENV_FILE` overrides the env file path. `infra/Caddyfile` adds HSTS, `nosniff` and a referrer policy. `infra/env.production.example` uses the implemented names (`SIM_TICK_MS`, not §18.3's `SIM_INTERVAL_MS`); `DB_POOL_MAX` and `RUN_WORKERS` are not implemented yet. `infra/deploy.sh` switches `API_IMAGE`, records the previous image, and runs `up --wait`; `--rollback` restores the previous image. The `ci.yml` job `image` pushes `ghcr.io/<owner>/krikbuzz-api:<sha>` from `main`. `deploy.yml` (manual) runs SSH → `deploy.sh` → `pnpm test:contract` → rollback on failure; it is written but has not run, because there is no remote or VM yet (P6-T08 stays open). Remote contract tests (`apps/api/test/contract`, `BASE_URL=… pnpm test:contract`) use only HTTP and WebSocket; the admin simulate check is opt-in. Shutdown closes sockets with 1012. Runbook: `docs/DEPLOYMENT.md`. **Verified locally on the production stack** (Docker Desktop, Caddy on :8088): 11/11 contract tests including admin simulate; fan-out 50 clients × 100 balls at 2.5 s through Caddy, 5,000/5,000, 0 missing, duplicate or out-of-order, commit→receive p50 10 / p95 13 / p99 31 / max 33 ms; `deploy.sh` deploy and rollback with seqs contiguous and a connected client closed with 1012. **Known gap:** each single-instance redeploy paused the feed for 4.3 s and 5.2 s (over the 3 s target); G1's second instance removes this.
 
 #### P7 — Frontend match centre (9–11 h) · depends: P2, P5
 - [ ] **P7-T01** Tokens, fonts, base components.

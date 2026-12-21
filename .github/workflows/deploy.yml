@@ -1,0 +1,55 @@
+name: deploy
+
+# Manual deploy of an image built by ci.yml (plan §18.5): SSH → infra/deploy.sh → remote
+# contract tests against BASE_URL → automatic rollback on failure.
+# Repository settings needed: secrets DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY,
+# DEPLOY_KNOWN_HOSTS (output of `ssh-keyscan <host>`); variable BASE_URL (https://<domain>).
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Git SHA of the image to deploy (default: this commit)'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/krikbuzz-api:${{ inputs.sha || github.sha }}
+      BASE_URL: ${{ vars.BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - name: SSH setup
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Upload compose files
+        run: |
+          scp infra/docker-compose.yml infra/Caddyfile infra/deploy.sh \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/opt/krikbuzz/infra/"
+      - name: Deploy
+        run: ssh "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" "sh /opt/krikbuzz/infra/deploy.sh '$IMAGE'"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @krikbuzz/shared build
+      - name: Remote contract tests (@deployable-p6)
+        run: pnpm test:contract
+      - name: Roll back on failure
+        if: failure()
+        run: ssh "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" "sh /opt/krikbuzz/infra/deploy.sh --rollback"

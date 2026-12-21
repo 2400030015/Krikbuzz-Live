@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import fastifyStatic from '@fastify/static';
 import Fastify, {
   type FastifyBaseLogger,
   type FastifyError,
@@ -130,7 +133,36 @@ export function buildApp({
     registerOpsRoutes(app, db.pool, config.STREAM_PUBLIC_ID, config.METRICS_TOKEN);
   }
 
+  // Same-origin SPA (plan §4.1): hashed assets cached for a year, index.html never cached.
+  const publicDir =
+    config.PUBLIC_DIR !== undefined && existsSync(resolve(config.PUBLIC_DIR, 'index.html'))
+      ? resolve(config.PUBLIC_DIR)
+      : null;
+  if (publicDir !== null) {
+    void app.register(fastifyStatic, {
+      root: publicDir,
+      wildcard: false,
+      index: false,
+      setHeaders: (res, path) => {
+        void res.header(
+          'Cache-Control',
+          /[\\/]assets[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache',
+        );
+      },
+    });
+  }
+
   app.setNotFoundHandler(async (request, reply) => {
+    // Client-side routes: any GET outside /api and /ws that accepts HTML gets the SPA shell.
+    if (
+      publicDir !== null &&
+      request.method === 'GET' &&
+      !request.url.startsWith('/api') &&
+      !request.url.startsWith('/ws') &&
+      (request.headers.accept ?? '').includes('text/html')
+    ) {
+      return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
+    }
     return reply
       .code(404)
       .send(errorEnvelope('NOT_FOUND', `Route ${request.method} ${request.url} not found`));
