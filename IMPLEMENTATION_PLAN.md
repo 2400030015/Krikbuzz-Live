@@ -1699,18 +1699,20 @@ Gate `pnpm verify:p2`. Commit `feat(auth): signup, login, JWT, server-side roles
 _Implementation notes (2026-12-21):_ JWT HS256 via `jose` with `iss`/`aud`/`exp`, 12 h TTL, 30 s clock tolerance, claims `sub`/`role`/`tv`; the role claim is informational only, and authorisation always uses the role re-read from PostgreSQL. Breached-password list: top 10,000 of `@zxcvbn-ts/language-common` `passwords-common`; checked server-side only to keep the web bundle small. Errors: 400 `VALIDATION_ERROR`, 400 `WEAK_PASSWORD`, 409 `EMAIL_TAKEN`, 401 `INVALID_CREDENTIALS` / `UNAUTHORIZED`, 403 `FORBIDDEN`, 429 `RATE_LIMITED` with `Retry-After`. Auth limit 10/min per client IP (`AUTH_RATE_LIMIT_PER_MIN`); client IP honours `X-Forwarded-For` only from `TRUST_PROXY`. Without `JWT_SECRET`, development uses a random per-process secret; production refuses to start. SEC-02 uses a test-only admin route until `simulate` exists; it re-runs against `simulate` in P4.
 
 #### P3 — Cricket scoring engine (6–7 h) · depends: P0 (types), P1 not required
-- [ ] **P3-T01** Types: `InningsState`, `DeliveryOutcome` (only simulated facts), `BallFacts`, `StatDelta`.
-- [ ] **P3-T02** Runs, boundaries, extras, legality, strike rotation.
-- [ ] **P3-T03** Free hit incl. carry-over across wides/no-balls; free-hit dismissal restriction.
-- [ ] **P3-T04** Wickets, bowler credit, run-out ends, new-batter placement.
-- [ ] **P3-T05** Over completion, bowler eligibility, maidens.
-- [ ] **P3-T06** Innings end, target, result (incl. failed chase → team batting first wins by runs; tie).
-- [ ] **P3-T07** Integer-based formatters (overs, CRR, RRR, SR, economy); reference example 8.63 / 8.37.
-- [ ] **P3-T08** Stateless seeded PRNG and outcome generator.
-- [ ] **P3-T09** Projection rebuild from a list of balls (shared by tests and `rebuild-scorecard`).
-- [ ] **P3-T10** Tests E-01…E-24, calibration.
+- [x] **P3-T01** Types: `InningsState`, `DeliveryOutcome` (only simulated facts), `BallFacts`, `StatDelta`.
+- [x] **P3-T02** Runs, boundaries, extras, legality, strike rotation.
+- [x] **P3-T03** Free hit incl. carry-over across wides/no-balls; free-hit dismissal restriction.
+- [x] **P3-T04** Wickets, bowler credit, run-out ends, new-batter placement.
+- [x] **P3-T05** Over completion, bowler eligibility, maidens.
+- [x] **P3-T06** Innings end, target, result (incl. failed chase → team batting first wins by runs; tie).
+- [x] **P3-T07** Integer-based formatters (overs, CRR, RRR, SR, economy); reference example 8.63 / 8.37.
+- [x] **P3-T08** Stateless seeded PRNG and outcome generator.
+- [x] **P3-T09** Projection rebuild from a list of balls (shared by tests and `rebuild-scorecard`).
+- [x] **P3-T10** Tests E-01…E-24, calibration.
 
 Gate `pnpm verify:p3` (100% branch coverage on engine). Commit `feat(engine): deterministic cricket scoring engine and outcome generator`.
+
+_Implementation notes (2026-12-21):_ The engine is pure TypeScript in `packages/shared/src/engine` (no I/O), so the web app reuses the formatters. The seed teams moved to `packages/shared/src/seed-teams.ts` so calibration uses the seeded squads, and the API re-exports them. Bowler selection is weighted by skill among eligible bowlers and also rejects any pick that would leave the remaining overs impossible to bowl without consecutive overs or a fifth over; `canCompleteOvers` is checked against an exhaustive search. The §7.4 base weights add up to 101.5 and are used as written, because picking renormalises them. Phase/skill multipliers were tuned so 1,000 seeded matches give a first-innings mean of about 156 runs and 6.6 wickets. Measured coverage: 100% statements, branches, functions and lines on `src/engine`.
 
 #### P4 — Simulator and REST feed (7–8 h) · depends: P2, P3
 - [ ] **P4-T01** Live-state loader from `innings`.
