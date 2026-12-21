@@ -21,7 +21,8 @@
     "db:test:up": "docker compose -f infra/docker-compose.test.yml up -d --wait",
     "db:test:down": "docker compose -f infra/docker-compose.test.yml down",
     "test:int": "pnpm --filter @krikbuzz/api test:int",
-    "verify:p1": "pnpm verify:p0 && pnpm test:int"
+    "verify:p1": "pnpm verify:p0 && pnpm test:int",
+    "verify:p2": "pnpm verify:p1"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [

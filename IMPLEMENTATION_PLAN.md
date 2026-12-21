@@ -1684,17 +1684,19 @@ Gate `pnpm verify:p1` (migrate up on empty `_test` DB, seed twice, constraint te
 _Implementation notes (2026-12-21):_ `ball_publications` uses PK `(stream_id, seq)` rather than `seq` alone; `chat_messages`, `balls` and `match_streams.current_match_id` use composite FKs so rows cannot cross streams; local and CI tests run against a disposable PostgreSQL 16 container (`infra/docker-compose.test.yml`, port 5433). A test caught three CHECKs that NULL could satisfy (`innings_target`, `balls_target`, `players_bowl_type`); all now require `IS NOT NULL` explicitly. Commit `feat(db): schema, constraints, migrations and seed`.
 
 #### P2 — Authentication and roles (5 h) · depends: P1 · parallel with P3
-- [ ] **P2-T01** argon2id module with dummy-hash timing equalisation.
-- [ ] **P2-T02** JWT sign/verify (`jose`, claims, pinned alg, TTL).
-- [ ] **P2-T03** `POST /api/auth/signup` `{email,password,name}` (all required), password policy (I-11), role stripped, existing email → 409 (I-10).
-- [ ] **P2-T04** `POST /api/auth/login` `{email,password}`, uniform 401.
-- [ ] **P2-T05** `requireUser`, `requireAdmin` (uncached DB re-check of role and `token_version` per request), error envelope, `GET /api/me`.
-- [ ] **P2-T06** `create-admin` (new emails only, refuses existing fans) and `promote-admin --confirm` (explicit, audited); one-time env provisioning with the same rule.
-- [ ] **P2-T07** Rate-limit module on PostgreSQL `rate_limit_events` (single authority); auth limits.
-- [ ] **P2-T08** pino redaction + log-capture test.
-- [ ] **P2-T09** Contract tests §8.3–§8.4; SEC-01, SEC-01b, SEC-02…07, SEC-12, SEC-13.
+- [x] **P2-T01** argon2id module with dummy-hash timing equalisation.
+- [x] **P2-T02** JWT sign/verify (`jose`, claims, pinned alg, TTL).
+- [x] **P2-T03** `POST /api/auth/signup` `{email,password,name}` (all required), password policy (I-11), role stripped, existing email → 409 (I-10).
+- [x] **P2-T04** `POST /api/auth/login` `{email,password}`, uniform 401.
+- [x] **P2-T05** `requireUser`, `requireAdmin` (uncached DB re-check of role and `token_version` per request), error envelope, `GET /api/me`.
+- [x] **P2-T06** `create-admin` (new emails only, refuses existing fans) and `promote-admin --confirm` (explicit, audited); one-time env provisioning with the same rule.
+- [x] **P2-T07** Rate-limit module on PostgreSQL `rate_limit_events` (single authority); auth limits.
+- [x] **P2-T08** pino redaction + log-capture test.
+- [x] **P2-T09** Contract tests §8.3–§8.4; SEC-01, SEC-01b, SEC-02…07, SEC-12, SEC-13.
 
 Gate `pnpm verify:p2`. Commit `feat(auth): signup, login, JWT, server-side roles and safe admin provisioning`.
+
+_Implementation notes (2026-12-21):_ JWT HS256 via `jose` with `iss`/`aud`/`exp`, 12 h TTL, 30 s clock tolerance, claims `sub`/`role`/`tv`; the role claim is informational only, and authorisation always uses the role re-read from PostgreSQL. Breached-password list: top 10,000 of `@zxcvbn-ts/language-common` `passwords-common`; checked server-side only to keep the web bundle small. Errors: 400 `VALIDATION_ERROR`, 400 `WEAK_PASSWORD`, 409 `EMAIL_TAKEN`, 401 `INVALID_CREDENTIALS` / `UNAUTHORIZED`, 403 `FORBIDDEN`, 429 `RATE_LIMITED` with `Retry-After`. Auth limit 10/min per client IP (`AUTH_RATE_LIMIT_PER_MIN`); client IP honours `X-Forwarded-For` only from `TRUST_PROXY`. Without `JWT_SECRET`, development uses a random per-process secret; production refuses to start. SEC-02 uses a test-only admin route until `simulate` exists; it re-runs against `simulate` in P4.
 
 #### P3 — Cricket scoring engine (6–7 h) · depends: P0 (types), P1 not required
 - [ ] **P3-T01** Types: `InningsState`, `DeliveryOutcome` (only simulated facts), `BallFacts`, `StatDelta`.

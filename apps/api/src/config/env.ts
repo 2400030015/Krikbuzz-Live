@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
 /**
@@ -15,6 +16,27 @@ const EnvSchema = z.object({
   DATABASE_URL: z.url().optional(),
   REDIS_URL: z.url().optional(),
   JWT_SECRET: z.string().optional(),
+  JWT_TTL: z
+    .string()
+    .regex(/^\d+[smhd]$/)
+    .default('12h'),
+  /** Signup + login attempts per IP per minute (plan §14). */
+  AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).max(10_000).default(10),
+  /**
+   * Proxy addresses whose X-Forwarded-For is trusted for client IPs: 'false' (default:
+   * use the socket address), 'true', or a comma list of IPs/CIDRs (e.g. the Caddy network).
+   */
+  TRUST_PROXY: z
+    .string()
+    .default('false')
+    .transform((v): boolean | string =>
+      v === 'true' ? true : v === 'false' || v === '' ? false : v,
+    ),
+  INSTANCE_ID: z.string().min(1).max(64).default('api-1'),
+  /** One-time admin provisioning at boot: creates a NEW admin only (plan §14). */
+  ADMIN_EMAIL: z.string().optional(),
+  ADMIN_PASSWORD: z.string().optional(),
+  ADMIN_NAME: z.string().min(1).max(40).default('Admin'),
   ALLOWED_ORIGINS: z
     .string()
     .default('')
@@ -50,7 +72,9 @@ function isTestDatabase(url: string): boolean {
 }
 
 export function loadConfig(source: Record<string, string | undefined> = process.env): AppConfig {
-  const parsed = EnvSchema.safeParse(source);
+  // An empty value (e.g. `ADMIN_EMAIL=` copied from .env.example) means "not set".
+  const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ''));
+  const parsed = EnvSchema.safeParse(cleaned);
   if (!parsed.success) {
     throw new ConfigError(
       parsed.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`),
@@ -76,6 +100,10 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     } else if (KNOWN_WEAK_SECRETS.has(cfg.JWT_SECRET.toLowerCase())) {
       issues.push('JWT_SECRET is a known default');
     }
+  }
+
+  if ((cfg.ADMIN_EMAIL === undefined) !== (cfg.ADMIN_PASSWORD === undefined)) {
+    issues.push('ADMIN_EMAIL and ADMIN_PASSWORD must be set together');
   }
 
   if (cfg.NODE_ENV === 'test' && cfg.DATABASE_URL !== undefined) {
@@ -109,4 +137,20 @@ export function assertTestDatabase(source: Record<string, string | undefined> = 
   if (url === undefined || !isTestDatabase(url)) {
     throw new ConfigError(['integration tests require a DATABASE_URL ending in "_test"']);
   }
+}
+
+/**
+ * The JWT signing secret. Production requires JWT_SECRET (checked in loadConfig); in
+ * development and tests a random per-process secret is used when none is configured,
+ * so tokens simply stop working after a restart.
+ */
+export function resolveJwtSecret(
+  cfg: AppConfig,
+  warn: (msg: string) => void = () => undefined,
+): string {
+  if (cfg.JWT_SECRET !== undefined && cfg.JWT_SECRET.length >= 32) return cfg.JWT_SECRET;
+  if (cfg.NODE_ENV === 'production')
+    throw new ConfigError(['JWT_SECRET is required in production']);
+  warn('JWT_SECRET not set (or < 32 chars): using a random per-process secret');
+  return randomBytes(32).toString('base64url');
 }

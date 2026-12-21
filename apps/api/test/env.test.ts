@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, assertTestDatabase, databaseName, loadConfig } from '../src/config/env.js';
+import {
+  ConfigError,
+  assertTestDatabase,
+  databaseName,
+  loadConfig,
+  resolveJwtSecret,
+} from '../src/config/env.js';
 
 const STRONG_SECRET = 'a'.repeat(16) + 'B9$kq2LmZx7Rt4Vw';
 const PROD_DB = 'postgres://krikbuzz:Xk29fjQ0pz@postgres:5432/krikbuzz';
@@ -97,5 +103,33 @@ describe('databaseName', () => {
   it('extracts the database name', () => {
     expect(databaseName(PROD_DB)).toBe('krikbuzz');
     expect(databaseName('not a url')).toBeNull();
+  });
+
+  it('treats empty values as unset (a copied .env.example boots)', () => {
+    const cfg = loadConfig({
+      NODE_ENV: 'development',
+      DATABASE_URL: '',
+      JWT_SECRET: '',
+      ADMIN_EMAIL: '',
+      ADMIN_PASSWORD: '',
+      TRUST_PROXY: '',
+    });
+    expect(cfg.DATABASE_URL).toBeUndefined();
+    expect(cfg.ADMIN_EMAIL).toBeUndefined();
+    expect(cfg.TRUST_PROXY).toBe(false);
+  });
+
+  it('requires ADMIN_EMAIL and ADMIN_PASSWORD together', () => {
+    expect(() => loadConfig({ NODE_ENV: 'development', ADMIN_EMAIL: 'ops@example.com' })).toThrow(
+      /ADMIN_EMAIL and ADMIN_PASSWORD/,
+    );
+  });
+
+  it('resolveJwtSecret: random in development, refused in production without a secret', () => {
+    const dev = loadConfig({ NODE_ENV: 'development' });
+    expect(resolveJwtSecret(dev)).toHaveLength(43);
+    expect(resolveJwtSecret(dev)).not.toBe(resolveJwtSecret(dev));
+    const set = loadConfig({ NODE_ENV: 'development', JWT_SECRET: 'x'.repeat(32) });
+    expect(resolveJwtSecret(set)).toBe('x'.repeat(32));
   });
 });
