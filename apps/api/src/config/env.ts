@@ -33,6 +33,17 @@ const EnvSchema = z.object({
       v === 'true' ? true : v === 'false' || v === '' ? false : v,
     ),
   INSTANCE_ID: z.string().min(1).max(64).default('api-1'),
+  /** Run the leader-elected ball simulator on this instance (plan §7.3). */
+  RUN_SIMULATOR: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  /** Target gap between deliveries; kept under the 3 s the statement requires. */
+  SIM_TICK_MS: z.coerce.number().int().min(20).max(2900).default(2500),
+  STREAM_PUBLIC_ID: z
+    .string()
+    .regex(/^[a-z0-9-]{1,32}$/)
+    .default('demo'),
   /** One-time admin provisioning at boot: creates a NEW admin only (plan §14). */
   ADMIN_EMAIL: z.string().optional(),
   ADMIN_PASSWORD: z.string().optional(),

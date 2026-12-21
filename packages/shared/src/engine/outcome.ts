@@ -16,11 +16,11 @@ import {
   type WicketKind,
 } from './types.js';
 
-type Category =
+export type OutcomeCategory =
   'dot' | 'r1' | 'r2' | 'r3' | 'r4' | 'r6' | 'wicket' | 'wide' | 'no_ball' | 'bye' | 'leg_bye';
 
 /** Base percentages (plan §7.4 table). */
-export const BASE_WEIGHTS: Readonly<Record<Category, number>> = {
+export const BASE_WEIGHTS: Readonly<Record<OutcomeCategory, number>> = {
   dot: 36,
   r1: 32,
   r2: 8,
@@ -55,12 +55,12 @@ function player(team: EngineTeam, id: string | null): EnginePlayer {
 }
 
 /** Category weights for this delivery, before normalisation. */
-export function categoryWeights(ctx: OutcomeContext): Record<Category, number> {
+export function categoryWeights(ctx: OutcomeContext): Record<OutcomeCategory, number> {
   const { state } = ctx;
   const batter = player(ctx.battingTeam, state.strikerId);
   const bowler = player(ctx.bowlingTeam, state.currentBowlerId);
-  const w: Record<Category, number> = { ...BASE_WEIGHTS };
-  const scale = (cats: readonly Category[], f: number) => {
+  const w: Record<OutcomeCategory, number> = { ...BASE_WEIGHTS };
+  const scale = (cats: readonly OutcomeCategory[], f: number) => {
     for (const c of cats) w[c] *= f;
   };
 
@@ -145,10 +145,17 @@ function wicketOutcome(ctx: OutcomeContext, bowler: EnginePlayer, rng: Rng): Del
   return { runsBat: 0, extraType: 'none', extraRuns: 0, wicket: { kind, dismissed, fielderId } };
 }
 
-/** Generates one delivery's facts. */
-export function generateOutcome(ctx: OutcomeContext, rng: Rng): DeliveryOutcome {
-  const weights = categoryWeights(ctx);
-  const category = rng.weighted(Object.entries(weights) as [Category, number][]);
+/**
+ * Generates one delivery's facts. `force` fixes the category (admin `simulate`); the
+ * details (fielder, wide runs, …) still come from the same keyed RNG.
+ */
+export function generateOutcome(
+  ctx: OutcomeContext,
+  rng: Rng,
+  force?: OutcomeCategory,
+): DeliveryOutcome {
+  const category =
+    force ?? rng.weighted(Object.entries(categoryWeights(ctx)) as [OutcomeCategory, number][]);
   const none = (runsBat: number): DeliveryOutcome => ({
     runsBat,
     extraType: 'none',

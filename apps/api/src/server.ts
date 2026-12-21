@@ -3,6 +3,7 @@ import { loadConfig } from './config/env.js';
 import { createDb } from './db/client.js';
 import { createAdmin } from './modules/auth/admin.js';
 import { purgeRateLimitEvents } from './lib/rate-limit.js';
+import { Simulator } from './modules/sim/simulator.js';
 
 const config = loadConfig();
 if (config.DATABASE_URL === undefined) {
@@ -28,6 +29,31 @@ if (config.ADMIN_EMAIL !== undefined && config.ADMIN_PASSWORD !== undefined) {
   }
 }
 
+// The leader-elected simulator (plan §7.3): every instance may run one; only the lock holder ticks.
+let simulator: Simulator | null = null;
+if (config.RUN_SIMULATOR) {
+  const stream = await db.pool.query<{ id: string }>(
+    'SELECT id FROM match_streams WHERE public_id = $1',
+    [config.STREAM_PUBLIC_ID],
+  );
+  const streamId = stream.rows[0]?.id;
+  if (streamId === undefined) {
+    app.log.error(
+      { stream: config.STREAM_PUBLIC_ID },
+      'stream not found; run db:seed. Simulator not started',
+    );
+  } else {
+    simulator = new Simulator({
+      pool: db.pool,
+      connectionString: config.DATABASE_URL,
+      streamId,
+      tickMs: config.SIM_TICK_MS,
+      log: app.log,
+    });
+    simulator.start();
+  }
+}
+
 const purge = setInterval(() => {
   purgeRateLimitEvents(db.pool).catch((err: unknown) => {
     app.log.warn({ err }, 'rate-limit purge failed');
@@ -38,6 +64,7 @@ purge.unref();
 async function shutdown(signal: string): Promise<void> {
   app.log.info({ signal }, 'shutting down');
   clearInterval(purge);
+  await simulator?.stop();
   try {
     await app.close();
     await db.close();

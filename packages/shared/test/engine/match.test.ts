@@ -6,6 +6,7 @@ import {
   rebuildInnings,
   simulateDelivery,
   simulateMatch,
+  startInnings,
   toss,
   type BallFacts,
   type InningsState,
@@ -92,6 +93,16 @@ describe('whole matches', () => {
       m.balls[0].slice(0, 40),
     );
     expect(simulateDelivery(mid, ctx).ball).toEqual(m.balls[0][40]);
+  });
+
+  it('simulateDelivery can force a category (admin simulate)', () => {
+    const a = seedEngineTeam(0);
+    const b = seedEngineTeam(1);
+    const ctx = { seed: 7, battingTeam: a, bowlingTeam: b };
+    const s = startInnings({ inningsNo: 1, battingTeam: a, bowlingTeam: b, target: null });
+    expect(simulateDelivery(s, ctx, 'r6').ball.runsBat).toBe(6);
+    expect(simulateDelivery(s, ctx, 'wicket').ball.isWicket).toBe(true);
+    expect(simulateDelivery(s, ctx, 'wide').ball.extraType).toBe('wide');
   });
 
   it('rebuild detects a tampered stored ball', () => {

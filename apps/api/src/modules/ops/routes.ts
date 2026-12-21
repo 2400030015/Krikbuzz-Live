@@ -1,0 +1,43 @@
+import type { FastifyInstance } from 'fastify';
+import type pg from 'pg';
+import { leaderPresent } from '../sim/simulator.js';
+
+/** Last ball older than this means the feed is degraded (statement: a ball every 3 s). */
+export const MAX_BALL_AGE_MS = 3000;
+
+export function registerOpsRoutes(
+  app: FastifyInstance,
+  pool: pg.Pool,
+  streamPublicId: string,
+): void {
+  /** For load-test clients to estimate clock offset (plan §8.2). */
+  app.get('/api/time', () => ({ serverTime: Date.now() }));
+
+  /**
+   * Readiness: 503 only when the database is unreachable (this instance cannot serve).
+   * A stalled feed or missing leader is reported as `degraded` with 200, because reads
+   * and replay still work.
+   */
+  app.get('/api/ready', async (_request, reply) => {
+    try {
+      const r = await pool.query<{ id: string; age_ms: number | null }>(
+        `SELECT s.id,
+                (SELECT (extract(epoch FROM clock_timestamp() - b.recorded_at) * 1000)::int
+                   FROM balls b WHERE b.stream_id = s.id AND b.seq = s.last_seq) AS age_ms
+           FROM match_streams s WHERE s.public_id = $1`,
+        [streamPublicId],
+      );
+      const row = r.rows[0];
+      const leader = row === undefined ? false : await leaderPresent(pool, row.id);
+      const lastBallAgeMs = row?.age_ms ?? null;
+      const feedOk = leader && lastBallAgeMs !== null && lastBallAgeMs < MAX_BALL_AGE_MS;
+      return {
+        status: feedOk ? 'ready' : 'degraded',
+        checks: { db: 'ok', leader, lastBallAgeMs },
+      };
+    } catch (err) {
+      app.log.warn({ err }, 'readiness check failed');
+      return reply.code(503).send({ status: 'unavailable', checks: { db: 'down' } });
+    }
+  });
+}

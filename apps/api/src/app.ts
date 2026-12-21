@@ -10,6 +10,8 @@ import type { DbHandle } from './db/client.js';
 import { HttpError } from './lib/errors.js';
 import { createJwtService } from './modules/auth/jwt.js';
 import { registerAuth } from './modules/auth/routes.js';
+import { registerMatchRoutes } from './modules/matches/routes.js';
+import { registerOpsRoutes } from './modules/ops/routes.js';
 
 /** Paths never written to logs (plan §14 "Logging"). */
 export const LOG_REDACT_PATHS = [
@@ -74,6 +76,8 @@ export function buildApp({ config, logger, loggerInstance, db }: BuildAppOptions
       config.JWT_TTL,
     );
     registerAuth(app, { pool: db.pool, db: db.db, jwt }, config);
+    registerMatchRoutes(app, db.pool);
+    registerOpsRoutes(app, db.pool, config.STREAM_PUBLIC_ID);
   }
 
   app.setNotFoundHandler(async (request, reply) => {

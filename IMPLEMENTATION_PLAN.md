@@ -1715,18 +1715,20 @@ Gate `pnpm verify:p3` (100% branch coverage on engine). Commit `feat(engine): de
 _Implementation notes (2026-12-21):_ The engine is pure TypeScript in `packages/shared/src/engine` (no I/O), so the web app reuses the formatters. The seed teams moved to `packages/shared/src/seed-teams.ts` so calibration uses the seeded squads, and the API re-exports them. Bowler selection is weighted by skill among eligible bowlers and also rejects any pick that would leave the remaining overs impossible to bowl without consecutive overs or a fifth over; `canCompleteOvers` is checked against an exhaustive search. The §7.4 base weights add up to 101.5 and are used as written, because picking renormalises them. Phase/skill multipliers were tuned so 1,000 seeded matches give a first-innings mean of about 156 runs and 6.6 wickets. Measured coverage: 100% statements, branches, functions and lines on `src/engine`.
 
 #### P4 — Simulator and REST feed (7–8 h) · depends: P2, P3
-- [ ] **P4-T01** Live-state loader from `innings`.
-- [ ] **P4-T02** `commitDelivery` single transaction (§6.4) incl. immutable facts, projections, window open/lock/settle/void (windows and settlement implemented here; the submission API comes in P8), outbox + `NOTIFY`; returns `committedAt`.
-- [ ] **P4-T03** Innings transition and cycle rollover inside the final ball's transaction (new match, innings 1, window (1,0)); IT-22.
-- [ ] **P4-T04** Leader election (1 s poll), fencing epoch, lock-liveness check, step-down.
-- [ ] **P4-T05** Drift-corrected 2,500 ms ticker, retries, gap metric.
-- [ ] **P4-T06** `GET /api/matches`, `GET /api/matches/:id` (one READ ONLY REPEATABLE READ snapshot labelled `asOfSeq`, `streamInstanceId`), `GET /scorecard`; IT-19.
-- [ ] **P4-T07** `GET /balls?since` streamed, no default cap; optional `limit`.
-- [ ] **P4-T08** `POST /simulate` (admin, `count`, `outcome`; no pause), audit log.
-- [ ] **P4-T09** `/api/ready`, `/api/time`.
-- [ ] **P4-T10** Tests IT-01, IT-04…IT-08 (simulator parts); contract §8.5, §8.6, §8.11.
+- [x] **P4-T01** Live-state loader from `innings`.
+- [x] **P4-T02** `commitDelivery` single transaction (§6.4) incl. immutable facts, projections, window open/lock/settle/void (windows and settlement implemented here; the submission API comes in P8), outbox + `NOTIFY`; returns `committedAt`.
+- [x] **P4-T03** Innings transition and cycle rollover inside the final ball's transaction (new match, innings 1, window (1,0)); IT-22.
+- [x] **P4-T04** Leader election (1 s poll), fencing epoch, lock-liveness check, step-down.
+- [x] **P4-T05** Drift-corrected 2,500 ms ticker, retries, gap metric.
+- [x] **P4-T06** `GET /api/matches`, `GET /api/matches/:id` (one READ ONLY REPEATABLE READ snapshot labelled `asOfSeq`, `streamInstanceId`), `GET /scorecard`; IT-19.
+- [x] **P4-T07** `GET /balls?since` streamed, no default cap; optional `limit`.
+- [x] **P4-T08** `POST /simulate` (admin, `count`, `outcome`; no pause), audit log.
+- [x] **P4-T09** `/api/ready`, `/api/time`.
+- [x] **P4-T10** Tests IT-01, IT-04…IT-08 (simulator parts); contract §8.5, §8.6, §8.11.
 
 Gate `pnpm verify:p4`; acceptance: 10-minute run with no clients shows every inter-ball gap < 3 s; restart continues at `last_seq + 1`. Commit `feat(sim): leader-elected persistent demo simulator and replay endpoint`.
+
+_Implementation notes (2026-12-21):_ The live-state loader replays the live innings' stored balls through the engine (`rebuildInnings` re-checks every stored fact) and cross-checks the `innings` row; an in-process cache keyed by `(innings, last_seq)` skips the replay when this instance wrote the previous ball. Prediction windows: the window for over N+1 opens on over N's first delivery; at innings end, any open window is voided (predictions get 0-point `void` results) and the locked over is settled. `/balls` pages by seq up to the `last_seq` read at request start (every seq ≤ it is committed, because seqs are allocated and committed under the stream lock) and streams the JSON array. `/api/ready` returns 503 only when PostgreSQL is unreachable; a missing leader or a last ball ≥ 3 s old reports `degraded` with 200. New config: `RUN_SIMULATOR`, `SIM_TICK_MS` (max 2,900), `STREAM_PUBLIC_ID`. **Acceptance (measured):** 630 s with no clients: 253 balls, seqs contiguous, gaps min 2,479 / avg 2,500 / p99 2,513 / max 2,517 ms, none ≥ 3 s. After a hard kill of the single instance, `last_seq` stayed at 257; the restarted instance took leadership under epoch 2 and continued at seq 258 (pause 13.3 s including a deliberate 3 s wait; G1's standby removes this gap).
 
 #### P5 — WebSocket hub and replay (9–11 h) · depends: P4
 - [ ] **P5-T01** `ws` server on Fastify's HTTP server; upgrade validation (matchId, since, Origin, per-IP cap).

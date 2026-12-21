@@ -2,7 +2,7 @@
  * Whole-match driver over the pure engine: used by calibration and property tests, and
  * the same step functions the P4 simulator calls one delivery at a time.
  */
-import { generateOutcome } from './outcome.js';
+import { generateOutcome, type OutcomeCategory } from './outcome.js';
 import { RNG_TAG, rngFor } from './rng.js';
 import { applyDelivery, matchResult, selectNextBowler, startInnings } from './rules.js';
 import type { BallFacts, DeliveryResult, EngineTeam, InningsState, MatchResult } from './types.js';
@@ -25,10 +25,14 @@ export function ensureBowler(state: InningsState, ctx: StepContext): InningsStat
 }
 
 /** Generates and applies the next delivery. Deterministic in (seed, innings, delivery index). */
-export function simulateDelivery(state: InningsState, ctx: StepContext): DeliveryResult {
+export function simulateDelivery(
+  state: InningsState,
+  ctx: StepContext,
+  force?: OutcomeCategory,
+): DeliveryResult {
   const ready = ensureBowler(state, ctx);
   const rng = rngFor(ctx.seed, ready.inningsNo, ready.deliveryIndex + 1, RNG_TAG.delivery);
-  return applyDelivery(ready, generateOutcome({ state: ready, ...ctx }, rng));
+  return applyDelivery(ready, generateOutcome({ state: ready, ...ctx }, rng, force));
 }
 
 export interface TossResult {
