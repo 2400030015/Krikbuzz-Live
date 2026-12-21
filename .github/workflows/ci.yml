@@ -36,7 +36,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm verify:p4
+      - run: pnpm verify:p5
 
   secrets:
     runs-on: ubuntu-latest

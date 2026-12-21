@@ -1731,20 +1731,22 @@ Gate `pnpm verify:p4`; acceptance: 10-minute run with no clients shows every int
 _Implementation notes (2026-12-21):_ The live-state loader replays the live innings' stored balls through the engine (`rebuildInnings` re-checks every stored fact) and cross-checks the `innings` row; an in-process cache keyed by `(innings, last_seq)` skips the replay when this instance wrote the previous ball. Prediction windows: the window for over N+1 opens on over N's first delivery; at innings end, any open window is voided (predictions get 0-point `void` results) and the locked over is settled. `/balls` pages by seq up to the `last_seq` read at request start (every seq ≤ it is committed, because seqs are allocated and committed under the stream lock) and streams the JSON array. `/api/ready` returns 503 only when PostgreSQL is unreachable; a missing leader or a last ball ≥ 3 s old reports `degraded` with 200. New config: `RUN_SIMULATOR`, `SIM_TICK_MS` (max 2,900), `STREAM_PUBLIC_ID`. **Acceptance (measured):** 630 s with no clients: 253 balls, seqs contiguous, gaps min 2,479 / avg 2,500 / p99 2,513 / max 2,517 ms, none ≥ 3 s. After a hard kill of the single instance, `last_seq` stayed at 257; the restarted instance took leadership under epoch 2 and continued at seq 258 (pause 13.3 s including a deliberate 3 s wait; G1's standby removes this gap).
 
 #### P5 — WebSocket hub and replay (9–11 h) · depends: P4
-- [ ] **P5-T01** `ws` server on Fastify's HTTP server; upgrade validation (matchId, since, Origin, per-IP cap).
-- [ ] **P5-T02** Room ingest with dedupe, pending map, single-flight gap repair.
-- [ ] **P5-T03** Connection state machine and replay algorithm (§9.3) with paging, backpressure, bounded buffers, `since`-ahead verification against PostgreSQL, single-turn LIVE switch.
-- [ ] **P5-T04** Ring buffer (2,000 frames).
-- [ ] **P5-T05** Shared event schemas; BallDTO serialiser identical to REST; IDs with cycle/innings.
-- [ ] **P5-T06** Publication: in-process ingest; `LISTEN ball` handler with 150 ms grace fetch; 250 ms reconciler.
-- [ ] **P5-T07** Boot order (subscribe → read `last_seq` → accept upgrades).
-- [ ] **P5-T08** Heartbeat, slow-consumer close, cleanup.
-- [ ] **P5-T09** Load harness `ws-fanout.ts` (authoritative expected set from DB, timestamp breakdown, JSON report).
-- [ ] **P5-T10** Chaos harness `reconnect-chaos.ts`.
-- [ ] **P5-T11** Tests WS-C1…C5, IT-14…IT-18.
-- [ ] **P5-T12** Metrics: connections, commit→broadcast histogram, slow-consumer closes, `ball_publications` writer.
+- [x] **P5-T01** `ws` server on Fastify's HTTP server; upgrade validation (matchId, since, Origin, per-IP cap).
+- [x] **P5-T02** Room ingest with dedupe, pending map, single-flight gap repair.
+- [x] **P5-T03** Connection state machine and replay algorithm (§9.3) with paging, backpressure, bounded buffers, `since`-ahead verification against PostgreSQL, single-turn LIVE switch.
+- [x] **P5-T04** Ring buffer (2,000 frames).
+- [x] **P5-T05** Shared event schemas; BallDTO serialiser identical to REST; IDs with cycle/innings.
+- [x] **P5-T06** Publication: in-process ingest; `LISTEN ball` handler with 150 ms grace fetch; 250 ms reconciler.
+- [x] **P5-T07** Boot order (subscribe → read `last_seq` → accept upgrades).
+- [x] **P5-T08** Heartbeat, slow-consumer close, cleanup.
+- [x] **P5-T09** Load harness `ws-fanout.ts` (authoritative expected set from DB, timestamp breakdown, JSON report).
+- [x] **P5-T10** Chaos harness `reconnect-chaos.ts`.
+- [x] **P5-T11** Tests WS-C1…C5, IT-14…IT-18.
+- [x] **P5-T12** Metrics: connections, commit→broadcast histogram, slow-consumer closes, `ball_publications` writer.
 
 Gate `pnpm verify:p5` (contract + local 50-client run + chaos). Commit `feat(realtime): websocket hub with race-safe replay and recovery paths`.
+
+_Implementation notes (2026-12-21):_ The hub (`apps/api/src/modules/realtime/`) attaches to Fastify's HTTP server in an `onReady` hook, after LISTEN is up and every stream's `last_seq` has been read, and stops in `preClose`. Rooms for streams created later load lazily; the highest NOTIFY seq seen per stream is kept, so a room created after a notification repairs at once. In-process publication fetches the committed ball by seq (one indexed query) and builds the frame from the same `toBallDTO` as REST. Replayed and repaired frames take `committedAt` from `ball_publications` when present, otherwise from `recorded_at`. Upgrade validation: a missing `matchId` gives 400, and a malformed or unknown one gives 404. The per-IP cap is `WS_MAX_CONN_PER_IP` (default 200), with the client IP resolved by `proxy-addr` under `TRUST_PROXY`, as for HTTP. Frame schemas for every §9.6 type live in `@krikbuzz/shared`. P5 emits `ball`, `match_status` and the `hello`/`replay_complete`/`notice`/`pong` control frames; commentary, chat, prediction-window and leaderboard frames arrive with their phases (P8-T06, P9, P10). `/api/metrics` (Prometheus text) needs `METRICS_TOKEN` and is 404 when it is unset. It reports connections, the commit→broadcast histogram, slow-consumer closes, replay frames, NOTIFY and reconciler repairs, LISTEN reconnects, `ball_publications` writes and failures, and event-loop delay. Load harnesses: `tools/loadtest/ws-fanout.ts` and `reconnect-chaos.ts` use HTTP and WebSocket only. The expected set comes from `GET /balls`; `ball_publications` is cross-checked in an integration test, not by the remote harness. Chat and AI traffic join the load scenario once those features exist (P13). `pnpm loadtest:local` (part of the gate) starts the built server with the simulator at a 500 ms tick and runs both harnesses. Reports go to `reports/loadtest/` (gitignored). **Incident during development:** in one gate run the simulator stalled for 588 s with nothing logged and PostgreSQL reporting no error; it did not reproduce in later runs. A frozen Docker VM is suspected (other containers on the host were crash-looping) but unproven. Mitigations: pool sessions get `statement_timeout` 15 s, `idle_in_transaction_session_timeout` 30 s and TCP keepalive after 10 s; a simulator watchdog logs any tick in flight for more than 3 s, and its recovery (tested); and the event-loop delay metric separates a process stall from a database stall. **Measured:** gate run (500 ms tick): fan-out 50 clients × 100 balls, 5,000/5,000 observations, 0 missing, duplicate or out-of-order, commit→receive max 14 ms; chaos 45 reconnects, 0 missing, duplicates or order violations; 207 inter-ball gaps, max 518 ms. Real-pace run (2.5 s tick, same host): fan-out 5,000/5,000, commit→receive p50 6 / p95 10 / p99 17 / max 22 ms; chaos 49 rounds with 245 reconnects, 0 missing, duplicates or order violations; 201 inter-ball gaps, max 2,517 ms, none ≥ 3 s. The external run against the live link is P6-T06.
 
 #### P6 — Early production deployment (4–5 h) · depends: P5
 - [ ] **P6-T01** Provision India-region VM, domain, Docker, firewall (80/443 only).

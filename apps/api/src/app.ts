@@ -8,10 +8,20 @@ import { errorEnvelope, type HealthResponse } from '@krikbuzz/shared';
 import { resolveJwtSecret, type AppConfig } from './config/env.js';
 import type { DbHandle } from './db/client.js';
 import { HttpError } from './lib/errors.js';
+import { Metrics } from './lib/metrics.js';
 import { createJwtService } from './modules/auth/jwt.js';
 import { registerAuth } from './modules/auth/routes.js';
 import { registerMatchRoutes } from './modules/matches/routes.js';
 import { registerOpsRoutes } from './modules/ops/routes.js';
+import { Hub, type HubHooks } from './modules/realtime/hub.js';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** The WebSocket hub; null when the app runs without a database. */
+    hub: Hub | null;
+    metrics: Metrics;
+  }
+}
 
 /** Paths never written to logs (plan §14 "Logging"). */
 export const LOG_REDACT_PATHS = [
@@ -36,6 +46,16 @@ export interface BuildAppOptions {
   loggerInstance?: FastifyBaseLogger;
   /** Database; without it only the health endpoint is served. */
   db?: DbHandle;
+  /** WebSocket hub tuning and test hooks; `false` disables the hub. */
+  realtime?:
+    | false
+    | {
+        hooks?: HubHooks;
+        heartbeatMs?: number;
+        reconcileMs?: number;
+        notifyGraceMs?: number;
+        ringCapacity?: number;
+      };
 }
 
 const STATUS_CODES: Record<number, string> = {
@@ -50,7 +70,13 @@ const STATUS_CODES: Record<number, string> = {
   429: 'RATE_LIMITED',
 };
 
-export function buildApp({ config, logger, loggerInstance, db }: BuildAppOptions): FastifyInstance {
+export function buildApp({
+  config,
+  logger,
+  loggerInstance,
+  db,
+  realtime,
+}: BuildAppOptions): FastifyInstance {
   const loggerOptions: Pick<FastifyServerOptions, 'logger' | 'loggerInstance'> =
     loggerInstance !== undefined
       ? { loggerInstance }
@@ -68,6 +94,28 @@ export function buildApp({ config, logger, loggerInstance, db }: BuildAppOptions
 
   app.get('/api/health', (): HealthResponse => ({ status: 'ok' }));
 
+  const metrics = new Metrics();
+  app.decorate('metrics', metrics);
+  let hub: Hub | null = null;
+  if (db !== undefined && config.DATABASE_URL !== undefined && realtime !== false) {
+    hub = new Hub({
+      pool: db.pool,
+      connectionString: config.DATABASE_URL,
+      instanceId: config.INSTANCE_ID,
+      allowedOrigins: config.ALLOWED_ORIGINS,
+      trustProxy: config.TRUST_PROXY,
+      maxConnectionsPerIp: config.WS_MAX_CONN_PER_IP,
+      metrics,
+      log: app.log,
+      ...realtime,
+    });
+    const h = hub;
+    // Boot order (plan §9.4): the hub subscribes and reads last_seq before listen() accepts.
+    app.addHook('onReady', () => h.start(app.server));
+    app.addHook('preClose', () => h.stop());
+  }
+  app.decorate('hub', hub);
+
   if (db !== undefined) {
     const jwt = createJwtService(
       resolveJwtSecret(config, (m) => {
@@ -76,8 +124,10 @@ export function buildApp({ config, logger, loggerInstance, db }: BuildAppOptions
       config.JWT_TTL,
     );
     registerAuth(app, { pool: db.pool, db: db.db, jwt }, config);
-    registerMatchRoutes(app, db.pool);
-    registerOpsRoutes(app, db.pool, config.STREAM_PUBLIC_ID);
+    registerMatchRoutes(app, db.pool, async (d) => {
+      await app.hub?.publishCommitted(d);
+    });
+    registerOpsRoutes(app, db.pool, config.STREAM_PUBLIC_ID, config.METRICS_TOKEN);
   }
 
   app.setNotFoundHandler(async (request, reply) => {

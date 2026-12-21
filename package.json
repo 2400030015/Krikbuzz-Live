@@ -24,7 +24,11 @@
     "verify:p1": "pnpm verify:p0 && pnpm test:int",
     "verify:p2": "pnpm verify:p1",
     "verify:p3": "pnpm verify:p2 && pnpm --filter @krikbuzz/shared test:coverage",
-    "verify:p4": "pnpm verify:p3"
+    "verify:p4": "pnpm verify:p3",
+    "loadtest:local": "tsx tools/loadtest/local-gate.ts",
+    "loadtest:fanout": "tsx tools/loadtest/ws-fanout.ts",
+    "loadtest:chaos": "tsx tools/loadtest/reconnect-chaos.ts",
+    "verify:p5": "pnpm verify:p4 && pnpm loadtest:local"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [
@@ -36,14 +40,17 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.8",
+    "@types/ws": "^8.18.2",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.76.0",
+    "ws": "^8.23.4"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

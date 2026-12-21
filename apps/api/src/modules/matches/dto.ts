@@ -48,9 +48,9 @@ export interface BallDtoRow extends BallRow {
   commentary_source: 'ai' | 'fallback' | null;
 }
 
-/** Every column BallDTO needs, from `balls b` and its joins. */
-export const BALL_DTO_SELECT = `
-  SELECT b.id, b.seq, b.innings_no, b.over_index, b.ball_in_over, b.delivery_in_over, b.batter_id,
+/** Every column BallDTO needs, from `balls b` and its joins (BALL_DTO_FROM). */
+export const BALL_DTO_COLUMNS = `
+         b.id, b.seq, b.innings_no, b.over_index, b.ball_in_over, b.delivery_in_over, b.batter_id,
          b.non_striker_id, b.bowler_id, b.runs_bat, b.extra_type, b.extra_runs, b.total_runs,
          b.is_legal, b.is_free_hit, b.is_wicket, b.wicket_kind, b.dismissed_id, b.fielder_id,
          b.bowler_credited, b.team_runs_after, b.team_wickets_after, b.team_legal_balls_after,
@@ -59,7 +59,9 @@ export const BALL_DTO_SELECT = `
          m.cycle_no, s.public_id, t.short_code AS batting_short,
          pb.short_name AS batter_name, pn.short_name AS non_striker_name,
          pw.short_name AS bowler_name, pd.short_name AS dismissed_name, pf.short_name AS fielder_name,
-         ac.text AS commentary_text, ac.source AS commentary_source
+         ac.text AS commentary_text, ac.source AS commentary_source`;
+
+export const BALL_DTO_FROM = `
     FROM balls b
     JOIN matches m ON m.id = b.match_id
     JOIN match_streams s ON s.id = b.stream_id
@@ -71,6 +73,8 @@ export const BALL_DTO_SELECT = `
     LEFT JOIN players pd ON pd.id = b.dismissed_id
     LEFT JOIN players pf ON pf.id = b.fielder_id
     LEFT JOIN ai_commentary ac ON ac.ball_id = b.id`;
+
+export const BALL_DTO_SELECT = `SELECT ${BALL_DTO_COLUMNS} ${BALL_DTO_FROM}`;
 
 const plural = (n: number, word: string) => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
 

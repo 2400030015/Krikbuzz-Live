@@ -30,6 +30,11 @@ export function createDb(connectionString: string, options: { max?: number } = {
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,
     keepAlive: true,
+    // Detect dead TCP sessions in seconds, not the OS default of hours.
+    keepAliveInitialDelayMillis: 10_000,
+    // Bound every statement and abandoned transaction on the server side (plan §6.4).
+    statement_timeout: 15_000,
+    idle_in_transaction_session_timeout: 30_000,
   });
   const db = drizzle(pool, { schema });
   return { pool, db, close: () => pool.end() };

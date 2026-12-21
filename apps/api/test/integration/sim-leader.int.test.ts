@@ -123,6 +123,38 @@ describe('leader election and fencing', () => {
     expect(isContiguous(await streamSeqs(h.pool, streamId))).toBe(true);
   }, 30_000);
 
+  it('watchdog: a tick blocked for more than 3 s is logged as stalled, then as recovered; seqs stay contiguous', async () => {
+    const { streamId } = await createStream(h.pool);
+    const errors: string[] = [];
+    const warns: string[] = [];
+    const a = sim(streamId, {
+      log: {
+        ...silent,
+        error: (_o: unknown, m?: string) => void errors.push(m ?? ''),
+        warn: (o: unknown, m?: string) => void warns.push(`${m ?? ''} ${JSON.stringify(o)}`),
+      },
+    });
+    a.start();
+    const blocker = await h.pool.connect();
+    try {
+      await until(() => a.status.commits >= 3);
+      // Hold the stream row lock: the next tick waits on it, as on a stalled database.
+      await blocker.query('BEGIN');
+      await blocker.query('SELECT 1 FROM match_streams WHERE id = $1 FOR UPDATE', [streamId]);
+      await sleep(4500);
+      expect(errors).toContain('simulator tick stalled');
+      await blocker.query('COMMIT');
+      await until(() => warns.some((w) => w.startsWith('simulator tick recovered')));
+      const before = a.status.commits;
+      await until(() => a.status.commits >= before + 3);
+    } finally {
+      blocker.release();
+      await a.stop();
+    }
+    expect(errors.filter((e) => e === 'simulator tick stalled')).toHaveLength(1);
+    expect(isContiguous(await streamSeqs(h.pool, streamId))).toBe(true);
+  }, 30_000);
+
   it('IT-07: restart mid-innings continues at last_seq + 1 with the same striker, bowler and RNG outcome', async () => {
     const { streamId } = await createStream(h.pool);
     await ensureCycle(h.pool, streamId);

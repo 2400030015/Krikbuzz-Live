@@ -1,5 +1,7 @@
+import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
+import { HttpError } from '../../lib/errors.js';
 import { leaderPresent } from '../sim/simulator.js';
 
 /** Last ball older than this means the feed is degraded (statement: a ball every 3 s). */
@@ -9,7 +11,21 @@ export function registerOpsRoutes(
   app: FastifyInstance,
   pool: pg.Pool,
   streamPublicId: string,
+  metricsToken?: string,
 ): void {
+  /** Prometheus metrics (plan §9.7), bearer METRICS_TOKEN; absent token config → 404. */
+  app.get('/api/metrics', async (request, reply) => {
+    if (metricsToken === undefined)
+      throw new HttpError(404, 'NOT_FOUND', 'Route GET /api/metrics not found');
+    const given = request.headers.authorization ?? '';
+    const expected = `Bearer ${metricsToken}`;
+    const a = Buffer.from(given);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b))
+      throw new HttpError(401, 'UNAUTHORIZED', 'Invalid metrics token');
+    return reply.type('text/plain; version=0.0.4').send(app.metrics.render());
+  });
+
   /** For load-test clients to estimate clock offset (plan §8.2). */
   app.get('/api/time', () => ({ serverTime: Date.now() }));
 

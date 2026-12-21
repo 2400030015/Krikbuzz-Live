@@ -10,7 +10,7 @@ import {
 } from '@krikbuzz/shared';
 import { withTransaction } from '../../db/tx.js';
 import { HttpError, validationError } from '../../lib/errors.js';
-import { commitDelivery } from '../sim/commit.js';
+import { commitDelivery, type CommittedDelivery } from '../sim/commit.js';
 import {
   BALL_DTO_SELECT,
   economy,
@@ -230,7 +230,11 @@ const bowlerView = (b: BowlRow) => ({
   noBalls: b.no_balls,
 });
 
-export function registerMatchRoutes(app: FastifyInstance, pool: pg.Pool): void {
+export function registerMatchRoutes(
+  app: FastifyInstance,
+  pool: pg.Pool,
+  publish: (d: CommittedDelivery) => Promise<void> = () => Promise.resolve(),
+): void {
   /** §8.5 — one REPEATABLE READ snapshot for the whole list. */
   app.get('/api/matches', async () =>
     withTransaction(
@@ -412,6 +416,7 @@ export function registerMatchRoutes(app: FastifyInstance, pool: pg.Pool): void {
           ...(k === 0 && outcome !== undefined ? { outcome } : {}),
         });
         seqs.push(d.seq);
+        await publish(d);
       }
       await pool.query(
         `INSERT INTO admin_audit_log (actor_user_id, action, target, details) VALUES ($1, 'simulate', $2, $3)`,

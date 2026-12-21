@@ -44,6 +44,10 @@ const EnvSchema = z.object({
     .string()
     .regex(/^[a-z0-9-]{1,32}$/)
     .default('demo'),
+  /** WebSocket connections allowed per client IP (plan §9.1); raise for load-test origins. */
+  WS_MAX_CONN_PER_IP: z.coerce.number().int().min(1).max(100_000).default(200),
+  /** Bearer token for GET /api/metrics; the endpoint is 404 when unset. */
+  METRICS_TOKEN: z.string().min(16).optional(),
   /** One-time admin provisioning at boot: creates a NEW admin only (plan §14). */
   ADMIN_EMAIL: z.string().optional(),
   ADMIN_PASSWORD: z.string().optional(),

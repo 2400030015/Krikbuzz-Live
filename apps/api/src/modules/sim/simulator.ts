@@ -32,6 +32,8 @@ export interface SimulatorStatus {
   commits: number;
 }
 
+/** Ticks in flight longer than this are reported (the statement requires a ball every 3 s). */
+const STALL_WARN_MS = 3000;
 const RETRY_DELAYS_MS = [100, 200, 400];
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -46,6 +48,8 @@ export class Simulator {
   private tickTimer: NodeJS.Timeout | null = null;
   private nextTickAt = 0;
   private ticking: Promise<void> | null = null;
+  private tickStartedAt: number | null = null;
+  private stallReported = false;
   private electing = false;
   readonly status: SimulatorStatus = {
     leader: false,
@@ -66,6 +70,11 @@ export class Simulator {
   /** Re-read after an await; methods keep TypeScript from narrowing across async gaps. */
   private isRunning(): boolean {
     return this.running;
+  }
+
+  /** Read through a method: the watchdog sets the flag while tick() awaits. */
+  private wasStalled(): boolean {
+    return this.stallReported;
   }
 
   private isLeader(): boolean {
@@ -141,6 +150,13 @@ export class Simulator {
   /** The leader must keep proving its lock session is alive (plan §7.3 step 4). */
   private async checkLiveness(): Promise<void> {
     if (!this.status.leader || this.lockClient === null) return;
+    // Watchdog: a tick in flight longer than the statement's 3 s budget is logged once,
+    // so a stalled database or connection is visible rather than silent.
+    const started = this.tickStartedAt;
+    if (started !== null && !this.stallReported && Date.now() - started > STALL_WARN_MS) {
+      this.stallReported = true;
+      this.opts.log.error({ inFlightMs: Date.now() - started }, 'simulator tick stalled');
+    }
     try {
       await Promise.race([
         this.lockClient.query('SELECT 1'),
@@ -167,6 +183,9 @@ export class Simulator {
     const epoch = this.status.epoch;
     if (!this.status.leader || epoch === null) return;
     this.nextTickAt = Math.max(this.nextTickAt + this.tickMs, Date.now());
+    const startedAt = Date.now();
+    this.tickStartedAt = startedAt;
+    this.stallReported = false;
     for (let attempt = 0; ; attempt++) {
       try {
         const d = await commitDelivery(this.opts.pool, this.opts.streamId, {
@@ -198,6 +217,10 @@ export class Simulator {
         await sleep(delay);
       }
     }
+    if (this.wasStalled()) {
+      this.opts.log.warn({ stalledMs: Date.now() - startedAt }, 'simulator tick recovered');
+    }
+    this.tickStartedAt = null;
     this.scheduleTick();
   }
 
