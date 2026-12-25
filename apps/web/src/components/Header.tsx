@@ -58,10 +58,15 @@ export function Header({ compact }: { compact: boolean }) {
           ) : (
             <>
               <span
-                className={`max-w-24 truncate text-muted sm:max-w-48 ${compact ? 'max-sm:hidden' : ''}`}
+                className={`max-w-24 truncate text-muted sm:max-w-48 ${compact || user.role === 'admin' ? 'max-sm:hidden' : ''}`}
               >
                 {user.name}
               </span>
+              {user.role === 'admin' && (
+                <Link to="/admin" className="btn px-2 text-sky">
+                  Admin
+                </Link>
+              )}
               <button type="button" onClick={signOut} className="btn px-2 text-sky">
                 Log out
               </button>

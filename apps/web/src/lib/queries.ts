@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import {
   AskResponseSchema,
   AuthResponseSchema,
+  DiagnosticsSchema,
   GoogleConfigSchema,
   MatchSnapshotSchema,
   ChatListSchema,
@@ -12,12 +13,14 @@ import {
   OkResponseSchema,
   PushKeyResponseSchema,
   ScorecardSchema,
+  SimulateResponseSchema,
   SummaryResponseSchema,
   type AskBody,
   type ChatBody,
   type LoginBody,
   type PredictionBody,
   type SignupBody,
+  type SimulateBody,
 } from '@krikbuzz/shared';
 import { ApiError, api } from './api';
 
@@ -61,6 +64,9 @@ export const postPrediction = (id: string, body: PredictionBody) =>
   api(match(id, 'predictions'), PredictionResponseSchema, { method: 'POST', body });
 export const postQuestion = (id: string, body: AskBody) =>
   api(match(id, 'ask'), AskResponseSchema, { method: 'POST', body });
+export const postSimulate = (id: string, body: SimulateBody) =>
+  api(match(id, 'simulate'), SimulateResponseSchema, { method: 'POST', body });
+export const getDiagnostics = () => api('/api/admin/diagnostics', DiagnosticsSchema);
 export const getChat = (id: string, search = '') =>
   api(match(id, `chat${search}`), ChatListSchema, { auth: false });
 export const postChat = async (id: string, body: ChatBody, key: string) =>

@@ -22,6 +22,7 @@ A live cricket match centre: every ball on every phone in well under a second, a
 - **Chat.** Five messages per 10 seconds, a word list in English, Hindi and Hinglish, then an AI check. Abuse gets HTTP 422 and is never shown.
 - **AI.** A line for every ball, "Ask the match", and three highlights when an innings ends. The label says **AI** or **Auto**, so nobody has to guess.
 - **Extras.** Installable app with an offline scorecard, wicket notifications, and asking by voice.
+- **Admin page.** An admin can bowl the next ball, or choose its result, at `/admin`. The server checks the role on every request.
 - **Two servers.** Redis carries balls and chat between two API servers, and either can take over the match.
 
 ## Results
@@ -34,7 +35,7 @@ Measured on 25 December 2026. Nothing here is an estimate.
 | 4,000 clients on one laptop, one server process, 8 balls                 | 32,000 of 32,000 delivered in order, slowest 153 ms                   |
 | Two servers on one laptop, 25 clients each                               | Every ball in order on both, slowest 63 ms                            |
 | The server that runs the match killed                                    | The other took over; the longest gap between two balls was 1.8 s      |
-| Tests                                                                    | 150 shared, 194 server, 50 web, 202 with a real database, all passing |
+| Tests                                                                    | 150 shared, 194 server, 52 web, 202 with a real database, all passing |
 | Contract tests on the live link                                          | 15 passed. The admin check was skipped: no admin account there yet    |
 | Contract tests against the production build, run locally                 | 16 of 16, the admin check included                                    |
 | axe-core on every tab and on sign up (phone and desktop, dark and light) | No WCAG 2.2 A or AA violations found                                  |

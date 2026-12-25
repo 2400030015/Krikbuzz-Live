@@ -5,6 +5,7 @@ import { Intro } from './intro/Intro';
 import { queryClient } from './lib/queries';
 import { loadSaved } from './live/saved';
 import { useAuth } from './stores/auth';
+import { AdminPage } from './pages/AdminPage';
 import { AuthPage } from './pages/AuthPage';
 import { MatchPage } from './pages/MatchPage';
 
@@ -33,6 +34,7 @@ export function AppRoutes() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<AuthPage key="login" mode="login" />} />
       <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
+      <Route path="/admin" element={<AdminPage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

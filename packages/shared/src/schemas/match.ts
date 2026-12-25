@@ -183,6 +183,16 @@ export const SimulateResponseSchema = z.object({
   score: ScoreSchema,
 });
 
+/** The parts of GET /api/admin/diagnostics that the admin page shows. */
+export const DiagnosticsSchema = z.object({
+  ai: z.object({
+    paused: z.boolean(),
+    budget: z.object({ requests: z.object({ used: z.number(), limit: z.number() }) }),
+  }),
+  commentaryLast30Min: z.object({ ai: z.number(), fallback: z.number() }),
+  waitingJobs: z.number(),
+});
+
 /** `since` and optional `limit` for GET /balls (plan §8.6). */
 export const BallsQuerySchema = z.object({
   since: z

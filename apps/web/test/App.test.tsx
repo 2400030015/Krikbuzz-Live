@@ -108,6 +108,50 @@ describe('opening the site', () => {
   });
 });
 
+describe('the admin page', () => {
+  const diagnostics = {
+    ai: { paused: false, budget: { requests: { used: 3, limit: 250 } } },
+    commentaryLast30Min: { ai: 2, fallback: 40 },
+    waitingJobs: 0,
+  };
+
+  it('turns fans and visitors away, and fans see no link to it', async () => {
+    window.history.pushState({}, '', '/admin');
+    const visitor = render(<App />);
+    expect(screen.getByText(/log in with an admin account/i)).toBeInTheDocument();
+    visitor.unmount();
+    useAuth.getState().signIn({ token: 't', user });
+    const fan = render(<App />);
+    expect(screen.getByText('You are logged in as a fan.')).toBeInTheDocument();
+    fan.unmount();
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    await screen.findByText('Partnership');
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+    expect(server.calls.join()).not.toContain('/api/admin');
+  });
+
+  it('lets an admin bowl a chosen ball, and shows why one is refused', async () => {
+    useAuth.getState().signIn({ token: 't', user: { ...user, role: 'admin' } });
+    server.routes.set('GET /api/admin/diagnostics', () => ({ status: 200, body: diagnostics }));
+    server.routes.set('POST /api/matches/demo/simulate', () => ({
+      status: 200,
+      body: { balls: [balls[80]], score: snaps[81]?.score },
+    }));
+    render(<App />);
+    await userEvent.click(await screen.findByRole('link', { name: 'Admin' }));
+    expect(await screen.findByText('3 of 250')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Six' }));
+    expect(await screen.findByText(/Ball 81 bowled/)).toBeInTheDocument();
+    expect(server.bodies).toContainEqual({ count: 1, outcome: '6' });
+    server.routes.set('POST /api/matches/demo/simulate', () =>
+      failure(409, 'OUTCOME_NOT_ALLOWED', 'Only a run out is possible on a free hit'),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Wicket' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Only a run out');
+  });
+});
+
 describe('the opening film', () => {
   const motion = (reduce: boolean) => {
     sessionStorage.removeItem('krikbuzz.intro');
