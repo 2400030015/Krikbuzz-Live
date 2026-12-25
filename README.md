@@ -168,34 +168,19 @@ Every ball gets a number, and no number is ever skipped. So a phone only has to 
 
 ### One ball, start to finish
 
-```mermaid
-flowchart LR
-  S([🎲 Simulator<br>every 2.5 s]) --> T[(One transaction<br>ball, score, figures,<br>prediction lock)]
-  T -->|saved first| H{{WebSocket hub}}
-  H --> F1[📱 Fans here]
-  H -->|Redis| H2{{Other server}} --> F2[📱 Fans there]
-  T -.->|later, never waited for| A[🤖 Commentary]
-  T -.-> N[🔔 Wicket alerts]
-  T -.-> I[✨ Highlights]
-```
+<div align="center">
+<img src="docs/images/one-ball.svg" width="800" alt="Moving picture: the simulator bowls a ball, it is saved in one transaction, then the WebSocket hub sends it to the fans here and, through Redis, to the other server's fans. Commentary, wicket alerts and highlights follow later">
+</div>
 
 A ball is **saved, then sent**. If the AI is slow, asleep or gone, the ball has already landed on your phone.
 
 ### Out of the tunnel, step by step
 
-```mermaid
-sequenceDiagram
-  participant P as 📱 Your phone
-  participant S as Server
-  participant D as Stored balls
-  P->>S: Connect. My last ball was 6900
-  Note over S: First: put new balls aside for this fan
-  S->>D: What came after 6900?
-  D-->>S: 6901 to 6905
-  S-->>P: 6901, 6902, 6903, 6904, 6905
-  S-->>P: 6906 (put aside meanwhile, no repeats)
-  Note over P,S: Live again
-```
+1. 📱 Your phone connects: _"My last ball was 6900."_
+2. The server first starts **putting new balls aside** for you.
+3. Then it reads what you missed, 6901 to 6905, and sends it in order.
+4. Then it sends the balls it put aside, 6906 onwards, without repeats.
+5. 🔴 You are live again.
 
 Why put balls aside **before** reading the old ones? Otherwise, a ball bowled in between would be in neither pile. Code: [`hub.ts`](apps/api/src/modules/realtime/hub.ts), [`connection.ts`](apps/web/src/live/connection.ts).
 
