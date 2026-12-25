@@ -168,7 +168,12 @@ describe('with the AI', () => {
         return Promise.resolve(r);
       },
     };
-    const ai = new AiGateway({ provider, dailyRequests: 100, dailyTokens: 1e6 });
+    const ai = new AiGateway({
+      provider,
+      dailyRequests: 100,
+      dailyTokens: 1e6,
+      requestsPerMinute: 100,
+    });
     return { m: new Moderator(ai), seen };
   };
 
@@ -196,7 +201,12 @@ describe('with the AI', () => {
 
   it('when it is missing or broken, clean talk passes; listed words and links do not', async () => {
     const gone = new Moderator(
-      new AiGateway({ provider: nullProvider, dailyRequests: 1, dailyTokens: 1 }),
+      new AiGateway({
+        provider: nullProvider,
+        dailyRequests: 1,
+        dailyTokens: 1,
+        requestsPerMinute: 1,
+      }),
     );
     for (const m of [gone, make('nonsense').m, make({ decision: 'maybe' }).m]) {
       expect(await m.check('what a match')).toMatchObject({ allowed: true, source: 'fallback' });

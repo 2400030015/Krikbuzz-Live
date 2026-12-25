@@ -60,6 +60,8 @@ const EnvSchema = z.object({
     .string()
     .regex(/^[a-z0-9.-]{1,64}$/)
     .default('gemini-3.1-flash-lite'),
+  /** The limit Google shows for the project; 15 is the free plan for this model. */
+  AI_REQUESTS_PER_MINUTE: z.coerce.number().int().min(0).default(15),
   AI_DAILY_REQUEST_BUDGET: z.coerce.number().int().min(0).default(49_000),
   AI_DAILY_TOKEN_BUDGET: z.coerce.number().int().min(0).default(15_000_000),
   /** Every ball has a commentary line within this time; the statement allows 10 s. */

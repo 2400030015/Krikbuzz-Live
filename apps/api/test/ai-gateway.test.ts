@@ -113,7 +113,10 @@ describe('AiGateway', () => {
   };
   const make = (
     answer: () => LlmResult<never>,
-    limits = { dailyRequests: 100, dailyTokens: 1e6 },
+    limits: { dailyRequests: number; dailyTokens: number; requestsPerMinute?: number } = {
+      dailyRequests: 100,
+      dailyTokens: 1e6,
+    },
   ) => {
     const state = { now: Date.UTC(2026, 11, 25, 12), calls: 0 };
     const provider: LlmProvider = {
@@ -123,7 +126,10 @@ describe('AiGateway', () => {
         return Promise.resolve(answer());
       },
     };
-    return { state, gw: new AiGateway({ provider, ...limits, now: () => state.now }) };
+    return {
+      state,
+      gw: new AiGateway({ requestsPerMinute: 1_000, provider, ...limits, now: () => state.now }),
+    };
   };
 
   it('pauses after 5 failures, tries once after 30 s, and recovers', async () => {
@@ -152,6 +158,32 @@ describe('AiGateway', () => {
     expect(gw.available('commentary')).toBe(true);
   });
 
+  it('commentary can only use half of a minute, so a fan always finds room', async () => {
+    const limits = { dailyRequests: 1_000, dailyTokens: 1e6, requestsPerMinute: 10 };
+    const { state, gw } = make(() => ok, limits);
+    for (let i = 0; i < 9; i++) await gw.run('commentary', request());
+    expect(state.calls).toBe(5);
+    expect(gw.available('commentary')).toBe(false);
+    for (let i = 0; i < 9; i++) await gw.run('ask', request());
+    expect(state.calls).toBe(10);
+    expect(await gw.run('moderation', request())).toMatchObject({ reason: 'budget' });
+    state.now += 60_001;
+    expect(gw.available('commentary')).toBe(true);
+    expect(await gw.run('ask', request())).toMatchObject({ ok: true });
+  });
+
+  it('"too many requests" rests commentary only, never Ask and chat', async () => {
+    let limited = true;
+    const { state, gw } = make(() => (limited ? { ok: false, reason: 'rate_limited' } : ok));
+    for (let i = 0; i < 8; i++) await gw.run('ask', request());
+    expect(state.calls).toBe(8);
+    expect(gw.available('commentary')).toBe(false);
+    limited = false;
+    expect(await gw.run('moderation', request())).toMatchObject({ ok: true });
+    state.now += 30_001;
+    expect(gw.available('commentary')).toBe(true);
+  });
+
   it('counts tokens too, and survives a provider that throws', async () => {
     const { state, gw } = make(() => ok, { dailyRequests: 1_000, dailyTokens: 100 });
     for (let i = 0; i < 9; i++) await gw.run('commentary', request());
@@ -170,7 +202,12 @@ describe('AiGateway', () => {
   });
 
   it('is off without a key', async () => {
-    const gw = new AiGateway({ provider: nullProvider, dailyRequests: 1, dailyTokens: 1 });
+    const gw = new AiGateway({
+      provider: nullProvider,
+      dailyRequests: 1,
+      dailyTokens: 1,
+      requestsPerMinute: 1,
+    });
     expect(gw.available('ask')).toBe(false);
     expect(await gw.run('ask', request())).toEqual({ ok: false, reason: 'no_key' });
   });

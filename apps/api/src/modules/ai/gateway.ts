@@ -7,6 +7,12 @@ import type { LlmFailure, LlmProvider, LlmRequest, LlmResult } from './provider.
 export const DAILY_SHARE = { moderation: 1, ask: 1, commentary: 0.5 } as const;
 export type AiClass = keyof typeof DAILY_SHARE;
 
+/** The same idea for one minute: a fan waiting for an answer always finds room. */
+const MINUTE_SHARE = { moderation: 1, ask: 1, commentary: 0.5 } as const;
+const MINUTE_MS = 60_000;
+/** After "too many requests", commentary waits this long; people's requests may still try. */
+const RATE_LIMITED_MS = 30_000;
+
 const BREAKER_FAILURES = 5;
 const BREAKER_OPEN_MS = 30_000;
 const LATENCY_SAMPLES = 50;
@@ -30,6 +36,8 @@ export interface GatewayOptions {
   provider: LlmProvider;
   dailyRequests: number;
   dailyTokens: number;
+  /** The provider's requests-per-minute limit for this project. */
+  requestsPerMinute: number;
   now?: () => number;
 }
 
@@ -41,6 +49,8 @@ export class AiGateway {
   private used: Record<AiClass, { requests: number; tokens: number }> = AiGateway.unused();
   private failuresInRow = 0;
   private openUntil = 0;
+  private commentaryPausedUntil = 0;
+  private started: { cls: AiClass; at: number }[] = [];
 
   constructor(private readonly o: GatewayOptions) {
     this.now = o.now ?? Date.now;
@@ -53,7 +63,13 @@ export class AiGateway {
 
   /** True when a call has a chance of working now; false means use the fallback at once. */
   available(cls: AiClass): boolean {
-    return this.o.provider.model !== null && this.now() >= this.openUntil && this.inBudget(cls);
+    return this.o.provider.model !== null && this.canCall(cls);
+  }
+
+  private canCall(cls: AiClass): boolean {
+    if (this.now() < this.openUntil) return false;
+    if (cls === 'commentary' && this.now() < this.commentaryPausedUntil) return false;
+    return this.inBudget(cls) && this.inMinute(cls);
   }
 
   /** Expected time for one call; capped so a slow spell never stops us from trying again. */
@@ -65,12 +81,14 @@ export class AiGateway {
     if (this.o.provider.model === null) return { ok: false, reason: 'no_key' };
     if (!this.inBudget(cls)) return this.failed(cls, 'budget');
     if (this.now() < this.openUntil) return { ok: false, reason: 'unavailable', detail: 'paused' };
+    if (!this.inMinute(cls)) return this.failed(cls, 'budget', 'per minute');
     // After a pause one caller tries again; the rest wait for its result.
     if (this.failuresInRow >= BREAKER_FAILURES) this.openUntil = this.now() + req.deadlineMs;
 
     const s = this.statsOf(cls);
     s.requests++;
     this.used[cls].requests++;
+    this.started.push({ cls, at: this.now() });
     const started = this.now();
     let r: LlmResult<T>;
     try {
@@ -82,7 +100,9 @@ export class AiGateway {
     if (!r.ok) {
       // A timeout is a latency measurement too; other failures say nothing about speed.
       if (r.reason === 'timeout') this.sample(s, this.now() - started);
-      if (req.signal?.aborted !== true) this.recordFailure();
+      // "Too many requests" is not an outage, so it must not switch the AI off for everyone.
+      if (r.reason === 'rate_limited') this.commentaryPausedUntil = this.now() + RATE_LIMITED_MS;
+      else if (req.signal?.aborted !== true) this.recordFailure();
       return this.failed(cls, r.reason, r.detail);
     }
     this.failuresInRow = 0;
@@ -158,6 +178,14 @@ export class AiGateway {
       this.total('requests') < dailyRequests &&
       this.total('tokens') < dailyTokens
     );
+  }
+
+  private inMinute(cls: AiClass): boolean {
+    const since = this.now() - MINUTE_MS;
+    this.started = this.started.filter((x) => x.at > since);
+    const limit = this.o.requestsPerMinute;
+    const mine = this.started.filter((x) => x.cls === cls).length;
+    return this.started.length < limit && mine < limit * MINUTE_SHARE[cls];
   }
 
   private rollDay(): void {

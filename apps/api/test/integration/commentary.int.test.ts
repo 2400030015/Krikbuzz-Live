@@ -117,7 +117,12 @@ function startWorker(
 ) {
   const sent: (NonBallEvent & { type: 'commentary' })[] = [];
   const warnings: string[] = [];
-  const gateway = new AiGateway({ provider: llm, dailyRequests: 1e6, dailyTokens: 1e9 });
+  const gateway = new AiGateway({
+    provider: llm,
+    dailyRequests: 1e6,
+    dailyTokens: 1e9,
+    requestsPerMinute: 1e6,
+  });
   const worker = new CommentaryWorker({
     pool: h.pool,
     gateway,
@@ -378,6 +383,7 @@ describe('over HTTP and WebSocket', () => {
         gateway: new AiGateway({
           provider: new FakeAi(goodChoice),
           dailyRequests: 100,
+          requestsPerMinute: 100,
           dailyTokens: 1e6,
         }),
         instanceId: 'ws',

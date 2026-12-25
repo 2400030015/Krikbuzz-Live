@@ -119,6 +119,7 @@ export function buildApp({
         (config.GEMINI_API_KEY === undefined
           ? nullProvider
           : geminiProvider({ apiKey: config.GEMINI_API_KEY, model: config.GEMINI_MODEL })),
+      requestsPerMinute: config.AI_REQUESTS_PER_MINUTE,
       dailyRequests: config.AI_DAILY_REQUEST_BUDGET,
       dailyTokens: config.AI_DAILY_TOKEN_BUDGET,
     }),

@@ -53,9 +53,10 @@ These blockers do not affect P1–P8. P9-T01 re-checks everything and replaces t
 - The AI never writes text. The server offers the lines from `apps/api/src/modules/commentary/templates.ts` whose conditions hold for the ball, already filled from stored values. The AI returns ids, and the server checks them again before use. Anything else is replaced by the rule-based choice and labelled `fallback` ("Auto" on screen).
 - The AI is called only while at least one person is connected to the match, with one request in flight and at most 3 balls per request. Every ball has a line within 8 s of its commit, with or without the AI.
 - Limits: commentary may use half of `AI_DAILY_REQUEST_BUDGET` and `AI_DAILY_TOKEN_BUDGET`. The counters are kept in memory and restart with the server, so the spend cap in Google's console is the real protection. After 5 failures in a row the AI is paused for 30 s.
+- `AI_REQUESTS_PER_MINUTE` is the project's limit in Google AI Studio (15 on the free plan, measured 2026-12-25). Commentary may use half of it, so Ask and chat checks keep room. An HTTP 429 rests commentary for 30 s and never pauses Ask or chat.
 - The Gemini call is the stateless `generateContent` API. Only match facts are sent for commentary, no user data. The key is sent in a header and is never logged.
 - `GET /api/admin/diagnostics` (admin only) shows the model, requests, failures, p95 latency, budget and the AI/fallback counts of the last 30 minutes.
-- Not measured yet: real latency, tokens per request and cost (P9-T01).
+- First look on the India server, free plan (2026-12-25): small requests took about 0.8 s (median of 13), 3 of 14 took over 2.5 s, and some calls never answered, so deadlines matter. Tokens per request and cost are not measured yet (P9-T01).
 
 ## Ask the match as built
 
