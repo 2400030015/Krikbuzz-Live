@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { hash, verify } from '@node-rs/argon2';
 
 /**
- * argon2id parameters (plan §14): m = 19 MiB, t = 2, p = 1 (OWASP baseline). argon2id is
+ * argon2id parameters: m = 19 MiB, t = 2, p = 1 (OWASP baseline). argon2id is
  * the library default (its `Algorithm` is an ambient const enum, not importable as a value);
  * tests assert the `$argon2id$` prefix.
  */

@@ -3,4 +3,3 @@ dist
 coverage
 pnpm-lock.yaml
 docs/PROBLEM_STATEMENT.md
-IMPLEMENTATION_PLAN.md

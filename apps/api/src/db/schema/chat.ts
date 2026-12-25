@@ -89,7 +89,7 @@ export const moderationResults = pgTable(
   ],
 );
 
-/** Single authoritative rate-limit store for chat, auth, Ask and predictions (plan §11.2). */
+/** Single authoritative rate-limit store for chat, auth, Ask and predictions. */
 export const rateLimitEvents = pgTable(
   'rate_limit_events',
   {

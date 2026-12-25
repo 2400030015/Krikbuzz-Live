@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { EligibleWindowSchema } from './prediction.js';
 
-/** Score block shared by GET /api/matches, snapshots and BallDTO (plan §8.5, §8.6). */
+/** Score block shared by GET /api/matches, snapshots and BallDTO. */
 export const ScoreSchema = z.object({
   runs: z.number().int(),
   wickets: z.number().int(),
@@ -102,7 +102,7 @@ export const BowlerViewSchema = z.object({
 });
 export type BowlerView = z.infer<typeof BowlerViewSchema>;
 
-/** GET /api/matches/:id — everything on the scoreboard at one instant, `asOfSeq` (§9.8). */
+/** GET /api/matches/:id — everything on the scoreboard at one instant, `asOfSeq`. */
 export const MatchSnapshotSchema = MatchSummarySchema.extend({
   asOfSeq: z.number().int().nonnegative(),
   streamInstanceId: z.string(),
@@ -193,7 +193,7 @@ export const DiagnosticsSchema = z.object({
   waitingJobs: z.number(),
 });
 
-/** `since` and optional `limit` for GET /balls (plan §8.6). */
+/** `since` and optional `limit` for GET /balls. */
 export const BallsQuerySchema = z.object({
   since: z
     .string()

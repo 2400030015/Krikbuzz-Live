@@ -1,4 +1,4 @@
-// Fails if docs/PROBLEM_STATEMENT.md differs from the recorded SHA-256 (plan P0-T02).
+// Fails if docs/PROBLEM_STATEMENT.md differs from the recorded SHA-256.
 // Line endings are normalised to LF so a Windows checkout cannot cause a false failure.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';

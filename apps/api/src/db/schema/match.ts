@@ -20,8 +20,8 @@ import { players, teams } from './teams.js';
 
 /**
  * The always-live public stream (`demo`). `current_match_id` references `matches`
- * through a DEFERRABLE composite FK added in a custom migration (plan §6.2,
- * circular FK), so it is deliberately not declared here.
+ * through a DEFERRABLE composite FK added in a custom migration
+ * (circular FK), so it is deliberately not declared here.
  */
 export const matchStreams = pgTable(
   'match_streams',
@@ -362,7 +362,7 @@ export const bowlingStats = pgTable(
   ],
 );
 
-/** Over windows: the prediction lifecycle (plan §10.2). */
+/** Over windows: the prediction lifecycle. */
 export const overs = pgTable(
   'overs',
   {

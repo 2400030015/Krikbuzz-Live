@@ -15,7 +15,7 @@ afterAll(async () => {
   await b.close();
 });
 
-describe('PostgreSQL rate limiter (single authority, plan §11.2)', () => {
+describe('PostgreSQL rate limiter (single authority)', () => {
   it('allows exactly `limit` requests in the window, then reports Retry-After', async () => {
     const key = `t:${randomUUID()}`;
     const rule = { limit: 5, windowMs: 10_000 };

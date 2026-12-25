@@ -1,6 +1,6 @@
 /**
- * The only code that inserts balls (plan §7.3). One transaction per delivery, locks taken
- * in the global order of §6.4: match_streams → matches → innings → overs →
+ * The only code that inserts balls. One transaction per delivery, locks taken
+ * in the global order: match_streams → matches → innings → overs →
  * predictions / prediction_results → leaderboard_entries.
  */
 import { randomInt } from 'node:crypto';
@@ -42,7 +42,7 @@ export interface CommitOptions {
   source: 'ticker' | 'admin';
   /** Required for the ticker: the fencing epoch acquired with leadership. */
   epoch?: number;
-  /** Admin-forced outcome for this delivery (plan §8.11, I-09). */
+  /** Admin-forced outcome for this delivery. */
   outcome?: SimulateBody['outcome'];
 }
 
@@ -284,7 +284,7 @@ async function insertInnings(
       [inningsId, b.playerId, b.position],
     );
   }
-  // The new innings' over 0 is the next eligible over (plan §10.2).
+  // The new innings' over 0 is the next eligible over.
   await c.query(
     `INSERT INTO overs (id, match_id, innings_no, over_index, innings_id, status, opened_at_seq)
      VALUES ($1, $2, $3, 0, $4, 'open', $5)`,
@@ -364,7 +364,7 @@ async function voidOpenWindows(c: pg.ClientBase, matchId: string): Promise<void>
 }
 
 /**
- * Settles a locked window exactly once (plan §10.4): the conditional status change makes a
+ * Settles a locked window exactly once: the conditional status change makes a
  * repeat a no-op, the prediction_results key stops double results, and leaderboard
  * increments come only from rows actually inserted.
  */
@@ -504,7 +504,7 @@ async function writeProjections(
   );
 }
 
-/** Window bookkeeping for one delivery (plan §10.2). */
+/** Window bookkeeping for one delivery. */
 async function updateWindows(
   c: pg.ClientBase,
   matchId: string,

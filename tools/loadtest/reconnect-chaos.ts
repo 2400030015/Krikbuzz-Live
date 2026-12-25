@@ -1,5 +1,5 @@
 /**
- * Reconnect chaos (plan §16.4): every 5 s, 10% of clients drop abruptly and reconnect after
+ * Reconnect chaos: every 5 s, 10% of clients drop abruptly and reconnect after
  * 0–3 s with since=<last contiguous seq>. Every client must end with every authoritative
  * seq exactly once, and each connection must deliver strictly +1 from its since.
  *

@@ -1,4 +1,4 @@
-// Container HEALTHCHECK (plan §18.2): liveness only, so a stalled feed never restarts the API.
+// Container HEALTHCHECK: liveness only, so a stalled feed never restarts the API.
 const port = process.env.PORT ?? '3000';
 try {
   const res = await fetch(`http://127.0.0.1:${port}/api/health`, {

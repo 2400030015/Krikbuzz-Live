@@ -1,5 +1,5 @@
 /**
- * Fictional teams and players only (plan I-13). Any resemblance to real people is
+ * Fictional teams and players only. Any resemblance to real people is
  * coincidental. Batting order 1–11; positions 6–11 can bowl (6 bowlers ≥ the 5 a
  * T20 innings needs with a 4-over limit).
  */

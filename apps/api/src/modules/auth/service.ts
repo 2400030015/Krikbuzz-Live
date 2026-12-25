@@ -121,7 +121,7 @@ export async function googleSignIn(deps: AuthDeps, body: unknown): Promise<AuthR
 /**
  * Resolves the caller from `Authorization: Bearer <jwt>` and re-reads the user from the
  * database on every request (no cache): deleted users, demoted admins and bumped
- * token_version are effective immediately (plan §14, SEC-06).
+ * token_version are effective immediately.
  */
 export async function authenticate(
   deps: AuthDeps,

@@ -102,7 +102,7 @@ describe('seed (P1-T10)', () => {
   });
 });
 
-describe('int8 parsing (plan §6.2)', () => {
+describe('int8 parsing', () => {
   it('returns bigint columns as JS numbers', async () => {
     const r = await h.pool.query<{ v: unknown }>('SELECT 9007199254740991::bigint AS v');
     expect(r.rows[0]?.v).toBe(Number.MAX_SAFE_INTEGER);

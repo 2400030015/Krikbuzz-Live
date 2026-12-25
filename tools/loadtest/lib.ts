@@ -1,5 +1,5 @@
 /**
- * Shared helpers for the realtime load and chaos harnesses (plan §16.4). Standalone: talks
+ * Shared helpers for the realtime load and chaos harnesses. Standalone: talks
  * to a deployed or local API over HTTP and WebSocket only.
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -39,7 +39,7 @@ export async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** Server clock − local clock, from the lowest-RTT of 5 samples of /api/time (plan §16.4). */
+/** Server clock − local clock, from the lowest-RTT of 5 samples of /api/time. */
 export async function clockOffset(base: string): Promise<{ offsetMs: number; rttMs: number }> {
   let best = { offsetMs: 0, rttMs: Number.POSITIVE_INFINITY };
   for (let i = 0; i < 5; i++) {

@@ -2,7 +2,7 @@ import type pg from 'pg';
 import type { BallDTO, EventType, NonBallEvent } from '@krikbuzz/shared';
 import { BALL_DTO_COLUMNS, BALL_DTO_FROM, toBallDTO, type BallDtoRow } from '../matches/dto.js';
 
-/** One serialised frame, built once per room and sent to many sockets (plan §9.2). */
+/** One serialised frame, built once per room and sent to many sockets. */
 export interface Frame {
   type: EventType;
   /** Ball frames only. */

@@ -1,7 +1,7 @@
 /**
- * Cricket engine types (plan §7.4–§7.5). Only simulated facts exist: runs, extras,
+ * Cricket engine types. Only simulated facts exist: runs, extras,
  * wicket kind, dismissed player and fielder. Shot type, line, length and field position
- * are never simulated, so nothing downstream may mention them (§12.3).
+ * are never simulated, so nothing downstream may mention them.
  */
 
 export type ExtraType = 'none' | 'wide' | 'no_ball' | 'bye' | 'leg_bye';

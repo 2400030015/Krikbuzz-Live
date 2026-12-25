@@ -60,7 +60,7 @@ export function PredictPanel({
     queryKey: keys.myPredictions,
     queryFn: () => getMyPredictions(MATCH_ID),
     enabled: signedIn,
-    refetchInterval: 30_000, // in case a live update was missed (§9.9)
+    refetchInterval: 30_000, // in case a live update was missed
   });
   const submit = useMutation({
     mutationFn: ({ bucket, w }: { bucket: Bucket; w: EligibleWindow }) =>

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 
 /**
- * Environment configuration (plan §14 "Environment isolation", §18.3).
+ * Environment configuration.
  * Fails fast with every problem listed, never with a partial config.
  */
 
@@ -20,7 +20,7 @@ const EnvSchema = z.object({
     .string()
     .regex(/^\d+[smhd]$/)
     .default('12h'),
-  /** Signup + login attempts per IP per minute (plan §14). */
+  /** Signup + login attempts per IP per minute. */
   AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).max(10_000).default(10),
   /**
    * Proxy addresses whose X-Forwarded-For is trusted for client IPs: 'false' (default:
@@ -33,7 +33,7 @@ const EnvSchema = z.object({
       v === 'true' ? true : v === 'false' || v === '' ? false : v,
     ),
   INSTANCE_ID: z.string().min(1).max(64).default('api-1'),
-  /** Run the leader-elected ball simulator on this instance (plan §7.3). */
+  /** Run the leader-elected ball simulator on this instance. */
   RUN_SIMULATOR: z
     .enum(['true', 'false'])
     .default('false')
@@ -44,9 +44,9 @@ const EnvSchema = z.object({
     .string()
     .regex(/^[a-z0-9-]{1,32}$/)
     .default('demo'),
-  /** Built web app served same-origin (plan §4.1); unset = API only. */
+  /** Built web app served same-origin; unset = API only. */
   PUBLIC_DIR: z.string().min(1).optional(),
-  /** WebSocket connections allowed per client IP (plan §9.1); raise for load-test origins. */
+  /** WebSocket connections allowed per client IP; raise for load-test origins. */
   WS_MAX_CONN_PER_IP: z.coerce.number().int().min(1).max(100_000).default(200),
   /** Bearer token for GET /api/metrics; the endpoint is 404 when unset. */
   METRICS_TOKEN: z.string().min(16).optional(),
@@ -56,11 +56,11 @@ const EnvSchema = z.object({
     .regex(/^[\w-]+\.apps\.googleusercontent\.com$/, 'must end in .apps.googleusercontent.com')
     .or(z.literal('').transform(() => undefined))
     .optional(),
-  /** One-time admin provisioning at boot: creates a NEW admin only (plan §14). */
+  /** One-time admin provisioning at boot: creates a NEW admin only. */
   ADMIN_EMAIL: z.string().optional(),
   ADMIN_PASSWORD: z.string().optional(),
   ADMIN_NAME: z.string().min(1).max(40).default('Admin'),
-  /** AI (plan §12). Without a key every AI feature uses its labelled fallback. */
+  /** AI. Without a key every AI feature uses its labelled fallback. */
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z
     .string()
@@ -170,7 +170,7 @@ function safePassword(url: string): string | null {
 }
 
 /**
- * Guard for integration-test runners (plan SEC-14): refuses to run unless
+ * Guard for integration-test runners: refuses to run unless
  * NODE_ENV=test AND the database name ends with "_test".
  */
 export function assertTestDatabase(source: Record<string, string | undefined> = process.env): void {

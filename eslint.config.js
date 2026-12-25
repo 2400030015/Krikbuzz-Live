@@ -23,13 +23,12 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
-      // Plan §14: raw SQL only in migrations. Drizzle builder / parameterised `sql` templates elsewhere.
+      // Raw SQL only in migrations. Drizzle builder / parameterised `sql` templates elsewhere.
       'no-restricted-syntax': [
         'error',
         {
           selector: "MemberExpression[object.name='sql'][property.name='raw']",
-          message:
-            'sql.raw is forbidden outside migrations (plan §14). Use parameterised sql`...`.',
+          message: 'sql.raw is forbidden outside migrations. Use parameterised sql`...`.',
         },
       ],
     },

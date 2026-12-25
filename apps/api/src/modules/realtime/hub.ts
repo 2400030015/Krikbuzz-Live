@@ -30,7 +30,7 @@ interface Log {
   error(o: object, m?: string): void;
 }
 
-/** Test hooks (plan §16.2 IT-14…IT-18); never set in production. */
+/** Test hooks; never set in production. */
 export interface HubHooks {
   /** Runs after a connection is registered and before its replay query (IT-17). */
   afterRegister?: (conn: Conn) => Promise<void> | void;
@@ -67,9 +67,9 @@ interface StreamRow {
 }
 
 /**
- * The per-instance WebSocket hub (plan §9). Publication paths, all after commit:
+ * The per-instance WebSocket hub. Publication paths, all after commit:
  * in-process ingest on the committing instance, PostgreSQL NOTIFY with a grace fetch, and a
- * last_seq reconciler. Connections replay with the race-safe algorithm of §9.3.
+ * last_seq reconciler. Connections replay with the race-safe algorithm in replay().
  */
 export class Hub {
   readonly hooks: HubHooks;
@@ -153,7 +153,7 @@ export class Hub {
   }
 
   /**
-   * Boot order (plan §9.4): LISTEN first, then read last_seq per stream, then accept
+   * Boot order: LISTEN first, then read last_seq per stream, then accept
    * upgrades. A ball committed during boot is either ≤ the read last_seq or notified after.
    */
   async start(server: Server): Promise<void> {
@@ -266,7 +266,7 @@ export class Hub {
     }
   }
 
-  /** Clients can re-read this state over HTTP (plan §9.9), so a failure is only logged. */
+  /** Clients can re-read this state over HTTP, so a failure is only logged. */
   private async publishPredictionEvents(publicId: string, d: CommittedDelivery): Promise<void> {
     try {
       for (const ev of await predictionEvents(this.o.pool, publicId, d)) {
@@ -430,7 +430,7 @@ export class Hub {
   }
 
   private writePublication(d: CommittedDelivery, publishedAt: Date | null): void {
-    // Audit only (plan §6.3): asynchronous, never on the critical path.
+    // Audit only: asynchronous, never on the critical path.
     this.o.pool
       .query(
         `INSERT INTO ball_publications (stream_id, seq, instance_id, committed_at, published_local_at)
@@ -575,7 +575,7 @@ export class Hub {
         const msg = JSON.parse(rawText(data)) as { type?: unknown };
         if (msg.type === 'ping') conn.sendNow('{"type":"pong"}');
       } catch {
-        // Other client frames are ignored (plan §9.6).
+        // Other client frames are ignored.
       }
     });
     ws.on('error', () => undefined);
@@ -591,7 +591,7 @@ export class Hub {
     });
   }
 
-  /** The race-safe replay algorithm of plan §9.3. */
+  /** The race-safe replay algorithm. */
   private async replay(conn: Conn, room: Room, since: number | null): Promise<void> {
     // ---- synchronous block: no await, so no ingest can interleave ----
     room.members.add(conn); // (1) from now on every ingested frame reaches conn's buffers

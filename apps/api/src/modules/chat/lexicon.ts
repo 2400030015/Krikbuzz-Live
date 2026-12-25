@@ -1,5 +1,5 @@
 /**
- * Words that are never published (plan §11.3). This file is a filter list and contains
+ * Words that are never published. This file is a filter list and contains
  * offensive words on purpose. Whole words are compared, so "mishit", "class" or "cocktail"
  * are never caught. Judgement calls ("useless captain") are left to the AI.
  */

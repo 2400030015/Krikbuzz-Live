@@ -34,7 +34,7 @@ import {
 const engineError = (code: string): unknown =>
   expect.objectContaining({ name: 'EngineError', code });
 
-describe('plan §7.6 engine cases', () => {
+describe('engine cases', () => {
   it('E-01 dot: legal 1, striker balls 1, striker keeps strike', () => {
     const r = applyDelivery(fresh(), dot);
     expect(r.state.legalBalls).toBe(1);

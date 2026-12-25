@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { BallDTOSchema } from './match.js';
 
 /**
- * WebSocket server → client frames (plan §9.6). Only `ball` frames carry a top-level `seq`;
+ * WebSocket server → client frames. Only `ball` frames carry a top-level `seq`;
  * every other frame has a unique `id` (with cycle and innings, so ids never collide across
  * cycles) and is ordered only by arrival.
  */
@@ -150,11 +150,11 @@ export const ServerFrameSchema = z.discriminatedUnion('type', [
 ]);
 export type ServerFrame = z.infer<typeof ServerFrameSchema>;
 
-/** WebSocket close codes used by the hub (plan §9.3, §9.7). */
+/** WebSocket close codes used by the hub. */
 export const WS_CLOSE = {
   goingAway: 1001,
   internal: 1011,
-  /** Server restarting (plan §18.4): reconnect with the last seq. */
+  /** Server restarting: reconnect with the last seq. */
   serviceRestart: 1012,
   slowConsumer: 4008,
 } as const;

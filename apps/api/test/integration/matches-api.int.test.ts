@@ -68,7 +68,7 @@ async function streamWithBalls(n: number) {
   return s;
 }
 
-describe('GET /api/matches (§8.5)', () => {
+describe('GET /api/matches', () => {
   it('lists demo as live with the documented shape', async () => {
     const demo = await h.pool.query<{ id: string }>(
       "SELECT id FROM match_streams WHERE public_id = 'demo'",
@@ -83,7 +83,7 @@ describe('GET /api/matches (§8.5)', () => {
   });
 });
 
-describe('GET /api/matches/:id/balls (§8.6)', () => {
+describe('GET /api/matches/:id/balls', () => {
   let s: { streamId: string; publicId: string };
   beforeAll(async () => {
     s = await streamWithBalls(1050); // crosses the 1,000-row streaming page
@@ -248,7 +248,7 @@ describe('GET /api/matches/:id and /scorecard', () => {
   }, 60_000);
 });
 
-describe('POST /api/matches/:id/simulate (§8.11)', () => {
+describe('POST /api/matches/:id/simulate', () => {
   it('SEC-02: no token → 401, fan → 403', async () => {
     const s = await streamWithBalls(0);
     expect((await simulate(s.publicId, {}, null)).statusCode).toBe(401);

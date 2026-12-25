@@ -56,7 +56,7 @@ class Understanding {
 export function registerAskRoutes(app: FastifyInstance, pool: pg.Pool): void {
   const understanding = new Understanding(app.ai);
 
-  /** §8.10 — open to everyone; visitors get a lower limit than signed-in fans. */
+  /** Open to everyone; visitors get a lower limit than signed-in fans. */
   app.post(
     '/api/matches/:id/ask',
     { preHandler: app.optionalUser },

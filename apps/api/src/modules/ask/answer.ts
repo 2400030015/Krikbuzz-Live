@@ -12,7 +12,7 @@ import {
 import type { AskContext, Query } from './intents.js';
 
 /**
- * Answers for "Ask the match" (plan §12.4). Every number and name is read by the SQL below in
+ * Answers for "Ask the match". Every number and name is read by the SQL below in
  * the caller's snapshot, and every sentence is written here. Nothing from the question or the
  * AI is ever placed in an answer.
  */

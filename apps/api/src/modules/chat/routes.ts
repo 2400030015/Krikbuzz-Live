@@ -107,7 +107,7 @@ export function registerChatRoutes(
       ])
     ).rows[0];
 
-  /** §8.9 — limit, word list, AI, save, and only then show it to everyone. */
+  /** Limit, word list, AI, save, and only then show it to everyone. */
   app.post(
     '/api/matches/:id/chat',
     { preHandler: app.requireUser },

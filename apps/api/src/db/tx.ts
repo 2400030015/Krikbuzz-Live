@@ -27,7 +27,7 @@ export interface TxOptions {
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Runs `fn` inside BEGIN … COMMIT on a dedicated client (plan §6.4), rolling back on
+ * Runs `fn` inside BEGIN … COMMIT on a dedicated client, rolling back on
  * any error and retrying the whole function on serialization failures and deadlocks.
  * `fn` must therefore be safe to re-run: no side effects outside the transaction.
  */

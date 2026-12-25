@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EVENT_TYPES, NonBallEventSchema, ServerFrameSchema } from '../src/index.js';
 
-describe('WebSocket event schemas (§9.6)', () => {
+describe('WebSocket event schemas', () => {
   it('accepts the documented non-ball frames, none with a top-level seq', () => {
     const frames = [
       {

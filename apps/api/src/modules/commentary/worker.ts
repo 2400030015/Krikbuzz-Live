@@ -61,7 +61,7 @@ together, a tight chase. Avoid any templateId listed in "recentlyUsed" when anot
 Use only ids listed for that same ball. Return exactly one item per ball, with its seq.`;
 
 /**
- * Commentary jobs from the outbox (plan §12.3, §12.7). Two independent paths:
+ * Commentary jobs from the outbox. Two independent paths:
  * - the rule-based path answers at once whenever the AI cannot or should not be used;
  * - the AI path has one request in flight and only takes balls it can still answer in time.
  * Neither touches the transaction that commits a ball, so commentary can never delay one.

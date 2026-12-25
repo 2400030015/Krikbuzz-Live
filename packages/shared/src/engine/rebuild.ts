@@ -1,5 +1,5 @@
 /**
- * Projection rebuild (plan P3-T09): replays stored balls through the engine and checks
+ * Projection rebuild: replays stored balls through the engine and checks
  * each replayed row against the stored one. Used by tests and `rebuild-scorecard`.
  */
 import { applyDelivery, startInnings, type StartInningsInput } from './rules.js';

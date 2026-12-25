@@ -1,5 +1,5 @@
 /**
- * Stateless seeded PRNG (plan P3-T08). A generator is derived from integer keys, e.g.
+ * Stateless seeded PRNG. A generator is derived from integer keys, e.g.
  * (match seed, innings, delivery index), so any delivery can be reproduced after a
  * restart without persisting generator state.
  */

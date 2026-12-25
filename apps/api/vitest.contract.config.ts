@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
-// Remote contract tests (plan §16.3): HTTP + WebSocket only, against any deployment.
+// Remote contract tests: HTTP + WebSocket only, against any deployment.
 //   BASE_URL=https://host pnpm --filter @krikbuzz/api test:contract
 // Optional: CONTRACT_ADMIN_EMAIL / CONTRACT_ADMIN_PASSWORD enable the admin simulate check
 // (it adds balls to the live match, so it is opt-in).

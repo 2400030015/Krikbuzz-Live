@@ -1,6 +1,6 @@
 import type { ZodError } from 'zod';
 
-/** An error that maps directly to an HTTP status and the §8.1 error envelope. */
+/** An error that maps directly to an HTTP status and the error envelope. */
 export class HttpError extends Error {
   constructor(
     readonly statusCode: number,

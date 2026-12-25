@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** "Ask the match" (plan §8.10): official body `{question}` and answer `{answer}`. */
+/** "Ask the match": official body `{question}` and answer `{answer}`. */
 export const AskBodySchema = z.object({
   question: z.string().trim().min(1).max(300),
 });

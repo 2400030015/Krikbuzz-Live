@@ -1,5 +1,5 @@
 /**
- * Outcome generator (plan §7.4). Base distribution for middle overs and an average
+ * Outcome generator. Base distribution for middle overs and an average
  * match-up, adjusted by phase, skill, wickets in hand, required rate and free hit, then
  * renormalised by the weighted pick. Produces only facts in DeliveryOutcome.
  */
@@ -19,7 +19,7 @@ import {
 export type OutcomeCategory =
   'dot' | 'r1' | 'r2' | 'r3' | 'r4' | 'r6' | 'wicket' | 'wide' | 'no_ball' | 'bye' | 'leg_bye';
 
-/** Base percentages (plan §7.4 table). */
+/** Base percentages. */
 export const BASE_WEIGHTS: Readonly<Record<OutcomeCategory, number>> = {
   dot: 36,
   r1: 32,

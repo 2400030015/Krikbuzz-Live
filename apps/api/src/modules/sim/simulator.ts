@@ -1,5 +1,5 @@
 /**
- * Leader-elected ticker (plan §7.3). Every instance with RUN_SIMULATOR=true runs one; only
+ * Leader-elected ticker. Every instance with RUN_SIMULATOR=true runs one; only
  * the holder of the stream's advisory lock ticks, and its writes are fenced by an epoch.
  */
 import pg from 'pg';
@@ -150,7 +150,7 @@ export class Simulator {
     }
   }
 
-  /** The leader must keep proving its lock session is alive (plan §7.3 step 4). */
+  /** The leader must keep proving its lock session is alive. */
   private async checkLiveness(): Promise<void> {
     if (!this.status.leader || this.lockClient === null) return;
     // Watchdog: a tick in flight longer than the statement's 3 s budget is logged once,

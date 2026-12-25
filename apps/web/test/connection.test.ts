@@ -46,7 +46,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('LiveConnection (§9.8)', () => {
+describe('LiveConnection', () => {
   it('loads the snapshot, then connects from exactly that ball and fills in the feed', () => {
     expect(server.calls[0]).toBe('GET /api/matches/demo');
     expect(FakeSocket.all).toHaveLength(1);

@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const HealthResponseSchema = z.object({ status: z.literal('ok') }).strict();
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 
-/** Error envelope used by every non-2xx response (plan §8.1). */
+/** Error envelope used by every non-2xx response. */
 export const ErrorCodeSchema = z.string().regex(/^[A-Z][A-Z0-9_]*$/);
 
 export const ErrorEnvelopeSchema = z

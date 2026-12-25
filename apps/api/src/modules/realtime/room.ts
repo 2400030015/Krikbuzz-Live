@@ -18,7 +18,7 @@ export interface RoomDeps {
 }
 
 /**
- * Per-stream fan-out state (plan §9.2, §9.4). `ingest` is idempotent and order-restoring:
+ * Per-stream fan-out state. `ingest` is idempotent and order-restoring:
  * duplicates are dropped, early frames wait in `pending`, and a hole is filled from
  * PostgreSQL by a single-flight repair. Only contiguous frames are ever broadcast.
  */

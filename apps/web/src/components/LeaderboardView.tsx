@@ -13,7 +13,7 @@ export function LeaderboardView() {
   const q = useQuery({
     queryKey: [...keys.leaderboard, user?.id ?? null],
     queryFn: () => getLeaderboard(MATCH_ID),
-    refetchInterval: 30_000, // in case a live update was missed (§9.9)
+    refetchInterval: 30_000, // in case a live update was missed
   });
   useEffect(() => {
     void client.invalidateQueries({ queryKey: keys.leaderboard }, { cancelRefetch: false });

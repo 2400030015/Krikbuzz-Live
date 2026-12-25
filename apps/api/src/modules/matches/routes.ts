@@ -240,7 +240,7 @@ export function registerMatchRoutes(
   pool: pg.Pool,
   publish: (d: CommittedDelivery) => Promise<void> = () => Promise.resolve(),
 ): void {
-  /** §8.5 — one REPEATABLE READ snapshot for the whole list. */
+  /** One REPEATABLE READ snapshot for the whole list. */
   app.get('/api/matches', async () =>
     withTransaction(
       pool,
@@ -261,7 +261,7 @@ export function registerMatchRoutes(
     ),
   );
 
-  /** §8.12 snapshot: score, batters, bowler, this over, partnership — all at `asOfSeq`. */
+  /** Snapshot: score, batters, bowler, this over, partnership — all at `asOfSeq`. */
   app.get<{ Params: { id: string } }>('/api/matches/:id', async (request) => {
     const cycle = parseCycle(request.query);
     return withTransaction(
@@ -314,7 +314,7 @@ export function registerMatchRoutes(
     );
   });
 
-  /** §8.12 full scorecard, both innings. */
+  /** Full scorecard, both innings. */
   app.get<{ Params: { id: string } }>('/api/matches/:id/scorecard', async (request) => {
     const cycle = parseCycle(request.query);
     return withTransaction(
@@ -361,7 +361,7 @@ export function registerMatchRoutes(
   });
 
   /**
-   * §8.6 — every ball with seq > since, ascending, no default cap. Pages by seq up to the
+   * Every ball with seq > since, ascending, no default cap. Pages by seq up to the
    * last_seq read at the start (all of which are committed, because seqs are allocated and
    * committed under the stream lock), streaming the JSON array.
    */
@@ -412,7 +412,7 @@ export function registerMatchRoutes(
     return reply.type('application/json; charset=utf-8').send(Readable.from(body()));
   });
 
-  /** §8.11 — admin only; commits through the same pipeline as the ticker. */
+  /** Admin only; commits through the same pipeline as the ticker. */
   app.post<{ Params: { id: string } }>(
     '/api/matches/:id/simulate',
     { preHandler: app.requireAdmin },

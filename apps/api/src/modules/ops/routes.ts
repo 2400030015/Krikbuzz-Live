@@ -13,7 +13,7 @@ export function registerOpsRoutes(
   streamPublicId: string,
   metricsToken?: string,
 ): void {
-  /** Prometheus metrics (plan §9.7), bearer METRICS_TOKEN; absent token config → 404. */
+  /** Prometheus metrics, bearer METRICS_TOKEN; absent token config → 404. */
   app.get('/api/metrics', async (request, reply) => {
     if (metricsToken === undefined)
       throw new HttpError(404, 'NOT_FOUND', 'Route GET /api/metrics not found');
@@ -26,7 +26,7 @@ export function registerOpsRoutes(
     return reply.type('text/plain; version=0.0.4').send(app.metrics.render());
   });
 
-  /** Shows whether the AI is really used, and why not (plan §12.6). Never contains the key. */
+  /** Shows whether the AI is really used, and why not. Never contains the key. */
   app.get('/api/admin/diagnostics', { preHandler: app.requireAdmin }, async () => {
     const [lines, jobs] = await Promise.all([
       pool.query<{ ai: number; fallback: number }>(
@@ -45,7 +45,7 @@ export function registerOpsRoutes(
     };
   });
 
-  /** For load-test clients to estimate clock offset (plan §8.2). */
+  /** For load-test clients to estimate clock offset. */
   app.get('/api/time', () => ({ serverTime: Date.now() }));
 
   /**

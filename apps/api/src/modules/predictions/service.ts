@@ -80,7 +80,7 @@ const view = (
 });
 
 /**
- * Submission transaction (plan §10.3). Every delivery takes FOR UPDATE on the stream row,
+ * Submission transaction. Every delivery takes FOR UPDATE on the stream row,
  * so while this transaction holds FOR SHARE no ball can lock, void or roll over the window.
  *
  * The lock is a separate first statement on purpose: a locking SELECT that also joins
@@ -211,7 +211,7 @@ interface RankRow {
   settled_count: number;
 }
 
-/** Points, then exact hits, then who reached the total first; full ties share a rank (§8.8). */
+/** Points, then exact hits, then who reached the total first; full ties share a rank. */
 const RANKED = `SELECT (rank() OVER (ORDER BY l.points DESC, l.exact_count DESC, l.last_scored_seq ASC))::int AS rank,
          l.user_id, u.name, l.points, l.exact_count, l.adjacent_count, l.settled_count
     FROM leaderboard_entries l JOIN users u ON u.id = l.user_id

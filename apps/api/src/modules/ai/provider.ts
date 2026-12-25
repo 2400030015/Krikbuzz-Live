@@ -17,7 +17,7 @@ export type LlmResult<T> =
   | { ok: true; data: T; model: string; latencyMs: number; tokens: number }
   | { ok: false; reason: LlmFailure; detail?: string };
 
-/** Never throws: every problem is a failure result the caller has a fallback for (plan §12.1). */
+/** Never throws: every problem is a failure result the caller has a fallback for. */
 export interface LlmProvider {
   readonly model: string | null;
   generateJson<T>(req: LlmRequest<T>): Promise<LlmResult<T>>;

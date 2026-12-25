@@ -14,7 +14,7 @@ if (config.DATABASE_URL === undefined) {
 const db = createDb(config.DATABASE_URL);
 const app = buildApp({ config, db });
 
-// One-time admin provisioning (plan §14): creates a NEW admin only; never elevates a fan.
+// One-time admin provisioning: creates a NEW admin only; never elevates a fan.
 if (config.ADMIN_EMAIL !== undefined && config.ADMIN_PASSWORD !== undefined) {
   const r = await createAdmin(db.pool, {
     email: config.ADMIN_EMAIL,
@@ -30,7 +30,7 @@ if (config.ADMIN_EMAIL !== undefined && config.ADMIN_PASSWORD !== undefined) {
   }
 }
 
-// The leader-elected simulator (plan §7.3): every instance may run one; only the lock holder ticks.
+// The leader-elected simulator: every instance may run one; only the lock holder ticks.
 let simulator: Simulator | null = null;
 if (config.RUN_SIMULATOR) {
   const stream = await db.pool.query<{ id: string }>(

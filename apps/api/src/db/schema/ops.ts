@@ -15,7 +15,7 @@ import { createdAt, pkBigserial, pkUuid } from './common.js';
 import { matchStreams } from './match.js';
 import { users } from './users.js';
 
-/** Transactional outbox with leased claims (plan §12.7). */
+/** Transactional outbox with leased claims. */
 export const outboxEvents = pgTable(
   'outbox_events',
   {

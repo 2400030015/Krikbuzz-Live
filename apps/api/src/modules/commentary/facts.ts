@@ -19,7 +19,7 @@ export type CommentaryEvent =
   | 'run_out'
   | 'stumped';
 
-/** Everything a line may mention, all from stored columns of this delivery (plan §12.3). */
+/** Everything a line may mention, all from stored columns of this delivery. */
 export interface CommentaryFacts {
   seq: number;
   event: CommentaryEvent;

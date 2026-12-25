@@ -1,6 +1,6 @@
 name: deploy
 
-# Manual deploy of an image built by ci.yml (plan §18.5): SSH → infra/deploy.sh → remote
+# Manual deploy of an image built by ci.yml: SSH → infra/deploy.sh → remote
 # contract tests against BASE_URL → automatic rollback on failure.
 # Repository settings needed: secrets DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY,
 # DEPLOY_KNOWN_HOSTS (output of `ssh-keyscan <host>`); variable BASE_URL (https://<domain>).

@@ -14,7 +14,7 @@ export interface SeedResult {
 }
 
 /**
- * Idempotent seed (plan P1-T10): inserts missing rows by natural key and never modifies
+ * Idempotent seed: inserts missing rows by natural key and never modifies
  * existing ones. The demo stream gets a random stream_instance_id once, at creation, so
  * clients can detect a database reset. The first match cycle is created by the simulator.
  */

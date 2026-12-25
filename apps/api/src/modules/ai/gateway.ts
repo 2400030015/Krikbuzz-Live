@@ -1,7 +1,7 @@
 import type { LlmFailure, LlmProvider, LlmRequest, LlmResult } from './provider.js';
 
 /**
- * What each kind of work may use of the daily budget (plan §12.1). Commentary runs all day,
+ * What each kind of work may use of the daily budget. Commentary runs all day,
  * so its share is capped and can never use up what chat moderation and Ask need.
  */
 export const DAILY_SHARE = { moderation: 1, ask: 1, commentary: 0.5, summary: 0.2 } as const;

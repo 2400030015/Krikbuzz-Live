@@ -1,4 +1,4 @@
-# Production stack (plan §18.2). One API server, or two with COMPOSE_PROFILES=two in .env. From the repository root on the VM:
+# Production stack. One API server, or two with COMPOSE_PROFILES=two in .env. From the repository root on the VM:
 #   docker compose -f infra/docker-compose.yml --env-file .env up -d
 name: krikbuzz
 

@@ -1,7 +1,7 @@
 import type { CommentaryEvent, CommentaryFacts } from './facts.js';
 
 /**
- * The reviewed commentary library (plan §12.2). Every sentence is written here and filled
+ * The reviewed commentary library. Every sentence is written here and filled
  * from stored facts; the AI only picks ids. Nothing may mention what the data does not hold:
  * no shot, line, length, field position, weather or crowd.
  */

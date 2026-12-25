@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Request and response shapes for predictions and the leaderboard (plan §8.7, §8.8). */
+/** Request and response shapes for predictions and the leaderboard. */
 
 const InningsNoSchema = z.union([z.literal(1), z.literal(2)]);
 const CycleSchema = z.number().int().positive();

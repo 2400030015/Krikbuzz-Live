@@ -57,7 +57,7 @@ const NOTICE_MS = 45_000;
 const COMMENTARY_REPAIR_MS = 10_000;
 const COMMENTARY_REPAIR_BALLS = 12;
 
-/** Plan §9.8 rule 7: exponential, capped at 15 s, with jitter so fans do not reconnect together. */
+/** Exponential, capped at 15 s, with jitter so fans do not reconnect together. */
 export const backoffMs = (attempt: number, random = Math.random()): number =>
   Math.min(15_000, 500 * 2 ** attempt) * (0.5 + random / 2);
 
@@ -73,7 +73,7 @@ interface Options {
 }
 
 /**
- * One match's live connection (plan §9.8): snapshot first, then `/ws?since=<seq>&hello=1`,
+ * One match's live connection: snapshot first, then `/ws?since=<seq>&hello=1`,
  * reconnecting with the last applied seq until `stop()`.
  */
 export class LiveConnection {
@@ -308,7 +308,7 @@ export class LiveConnection {
     this.o.onEvent(ev);
   }
 
-  /** Lines are sent once, so any we missed are read with their balls (§9.9). */
+  /** Lines are sent once, so any we missed are read with their balls. */
   private async repairCommentary(window: number): Promise<void> {
     if (this.match === null) return;
     const first = firstWithoutCommentary(this.match, window);

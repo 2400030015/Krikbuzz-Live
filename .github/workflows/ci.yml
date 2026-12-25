@@ -52,7 +52,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # Image tagged by git SHA, pushed only from main (plan §18.5); rollback = previous SHA.
+  # Image tagged by git SHA, pushed only from main; rollback = previous SHA.
   image:
     needs: [verify, secrets]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -15,7 +15,7 @@ interface TransitionRow {
 }
 
 /**
- * The `prediction_window` and `leaderboard` frames for one committed delivery (plan §10.4).
+ * The `prediction_window` and `leaderboard` frames for one committed delivery.
  * Each transition is read back from the seq stored on the window, never from its current
  * status, so a publication that runs late still describes this ball.
  */

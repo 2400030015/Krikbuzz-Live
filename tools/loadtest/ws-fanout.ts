@@ -1,5 +1,5 @@
 /**
- * Official fan-out scenario (plan §16.4): N independent WebSocket clients connect at once
+ * Official fan-out scenario: N independent WebSocket clients connect at once
  * with since=startSeq and stay connected for ≥ BALLS consecutive committed deliveries.
  * The expected set comes from PostgreSQL (GET /balls), never from client observations.
  *

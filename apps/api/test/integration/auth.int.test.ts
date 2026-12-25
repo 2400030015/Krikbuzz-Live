@@ -57,7 +57,7 @@ async function signupFan(email = uniqueEmail()) {
   return AuthResponseSchema.parse(res.json());
 }
 
-describe('POST /api/auth/signup (official contract §8.3)', () => {
+describe('POST /api/auth/signup (official contract)', () => {
   it('accepts the exact official body and returns {token, user}', async () => {
     const email = uniqueEmail();
     const res = await post('/api/auth/signup', { email, password: GOOD_PASSWORD, name: 'Riya' });
@@ -154,7 +154,7 @@ describe('POST /api/auth/signup (official contract §8.3)', () => {
   });
 });
 
-describe('POST /api/auth/login (official contract §8.4)', () => {
+describe('POST /api/auth/login (official contract)', () => {
   it('accepts the exact official body and returns {token, user}', async () => {
     const email = uniqueEmail();
     await signupFan(email);

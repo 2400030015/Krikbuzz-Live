@@ -11,7 +11,7 @@ export type CreateAdminResult =
   | { status: 'refused_existing_fan'; userId: string };
 
 /**
- * Creates a NEW admin account (plan §14). Never elevates an existing account: if the
+ * Creates a NEW admin account. Never elevates an existing account: if the
  * email already belongs to a fan, it refuses. Promotion is a separate, explicit command.
  */
 export async function createAdmin(
@@ -59,7 +59,7 @@ export async function createAdmin(
 export type PromoteResult = 'promoted' | 'already_admin' | 'not_found';
 
 /**
- * Explicit, audited promotion of an existing account (plan §14). Bumps token_version so
+ * Explicit, audited promotion of an existing account. Bumps token_version so
  * tokens issued before the change stop working and the user signs in again.
  */
 export async function promoteAdmin(

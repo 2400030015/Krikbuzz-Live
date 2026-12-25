@@ -54,7 +54,7 @@ function ticker(w: WsApp, streamId: string, tickMs: number) {
   });
 }
 
-describe('WebSocket contract (§16.3 WS-C1…C5)', () => {
+describe('WebSocket contract (WS-C1…C5)', () => {
   let w: WsApp;
   beforeAll(async () => {
     w = await startWsApp(h, { env: { ALLOWED_ORIGINS: 'https://krikbuzz.example' } });

@@ -7,7 +7,7 @@ import {
 } from '@krikbuzz/shared';
 
 /**
- * Pure live-match state (plan §9.8). Two cursors move independently: `feedSeq` is the last
+ * Pure live-match state. Two cursors move independently: `feedSeq` is the last
  * ball in the feed, with no gaps before it, and `board.asOfSeq` is the ball the scoreboard
  * describes. Every ball is applied at most once to each, in order.
  */

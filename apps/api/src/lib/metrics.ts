@@ -1,8 +1,8 @@
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 
 /**
- * Minimal in-process metrics registry rendered in the Prometheus text format (plan §9.7,
- * P5-T12). No dependency: counters, gauges read on demand, and fixed-bucket histograms.
+ * Minimal in-process metrics registry rendered in the Prometheus text format.
+ * No dependency: counters, gauges read on demand, and fixed-bucket histograms.
  */
 
 export class Histogram {

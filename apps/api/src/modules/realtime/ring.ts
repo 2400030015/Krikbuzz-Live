@@ -1,6 +1,6 @@
 import type { Frame } from './frames.js';
 
-/** The most recent ball frames of a room, contiguous by seq (plan §9.2: 2,000 frames). */
+/** The most recent ball frames of a room, contiguous by seq. */
 export class Ring {
   private buf: Frame[] = [];
 

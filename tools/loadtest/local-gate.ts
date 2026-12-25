@@ -1,5 +1,5 @@
 /**
- * Phase 5 gate run (plan §19 P5): starts the built API against a local PostgreSQL with the
+ * Phase 5 gate run: starts the built API against a local PostgreSQL with the
  * simulator on, runs the 50-client fan-out and the reconnect chaos, then stops the server.
  *
  *   tsx tools/loadtest/local-gate.ts [--tick-ms 500] [--balls 100]

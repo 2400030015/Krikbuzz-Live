@@ -108,7 +108,7 @@ describe('outcome generator', () => {
     expect(phaseOf(90)).toBe('death');
   });
 
-  it('base weights are exactly the plan §7.4 table (renormalised when picking)', () => {
+  it('base weights match the agreed table (renormalised when picking)', () => {
     expect(BASE_WEIGHTS).toEqual({
       dot: 36,
       r1: 32,

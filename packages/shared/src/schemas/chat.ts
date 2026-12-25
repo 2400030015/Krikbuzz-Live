@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Fan chat (plan §8.9): official body `{text}`. */
+/** Fan chat: official body `{text}`. */
 export const CHAT_MAX = 280;
 
 // Control characters and marks that reorder the text around them.

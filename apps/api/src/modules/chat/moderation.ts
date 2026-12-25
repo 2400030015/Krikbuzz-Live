@@ -34,7 +34,7 @@ const REMEMBER_MS = 10 * 60_000;
 const REMEMBERED = 1_000;
 
 /**
- * Word list first, then the AI (plan §11.3). When the AI cannot answer, a message that
+ * Word list first, then the AI. When the AI cannot answer, a message that
  * passed the word list and has no link is published, so normal chat never stops.
  */
 export class Moderator {

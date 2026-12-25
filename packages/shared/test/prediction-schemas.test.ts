@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LeaderboardQuerySchema, PredictionBodySchema } from '../src/index.js';
 
-describe('prediction body (§8.7)', () => {
+describe('prediction body', () => {
   const ok = { innings: 1, over: 0, bucket: '6-10' };
 
   it('accepts the exact official body and strips unknown fields', () => {
@@ -29,7 +29,7 @@ describe('prediction body (§8.7)', () => {
   });
 });
 
-describe('leaderboard query (§8.8)', () => {
+describe('leaderboard query', () => {
   it('defaults to 50 rows of the current cycle', () => {
     expect(LeaderboardQuerySchema.parse({})).toEqual({ limit: 50 });
     expect(LeaderboardQuerySchema.parse({ limit: '100', cycle: '3' })).toEqual({

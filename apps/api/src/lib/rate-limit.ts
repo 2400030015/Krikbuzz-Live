@@ -15,7 +15,7 @@ export interface RateLimitResult {
 }
 
 /**
- * The single authoritative limiter (plan §11.2): one PostgreSQL counter per key, one
+ * The single authoritative limiter: one PostgreSQL counter per key, one
  * clock (the database's clock_timestamp()), serialised per key by an advisory
  * transaction lock, shared by every app instance. A rejected request is not recorded.
  */

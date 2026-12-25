@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Runs ON the VM (plan §18.4–18.5). Switches API_IMAGE in .env, applies migrations through the
+# Runs ON the VM. Switches API_IMAGE in .env, applies migrations through the
 # one-shot migrate service, waits for healthy containers, and remembers the previous image.
 #   infra/deploy.sh ghcr.io/<owner>/krikbuzz-api:<sha>
 #   infra/deploy.sh --rollback

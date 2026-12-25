@@ -11,7 +11,7 @@ import { leaderboard, myPredictions, submitPrediction } from './service.js';
 type MatchRequest = FastifyRequest<{ Params: { id: string } }>;
 
 export function registerPredictionRoutes(app: FastifyInstance, pool: pg.Pool): void {
-  /** §8.7 — official body `{innings, over, bucket}`; only the next over is accepted. */
+  /** Official body `{innings, over, bucket}`; only the next over is accepted. */
   app.post(
     '/api/matches/:id/predictions',
     { preHandler: app.requireUser },
@@ -36,7 +36,7 @@ export function registerPredictionRoutes(app: FastifyInstance, pool: pg.Pool): v
     },
   );
 
-  /** §8.8 — public; a valid token adds `me`, and an expired one is treated as anonymous. */
+  /** Public; a valid token adds `me`, and an expired one is treated as anonymous. */
   app.get(
     '/api/matches/:id/leaderboard',
     { preHandler: app.optionalUser },

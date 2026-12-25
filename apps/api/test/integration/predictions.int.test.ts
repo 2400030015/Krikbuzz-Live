@@ -132,7 +132,7 @@ const attempt = async (p: Promise<unknown>): Promise<string> => {
   }
 };
 
-describe('POST /api/matches/:id/predictions (§8.7)', () => {
+describe('POST /api/matches/:id/predictions', () => {
   it('PR-01: the exact official body for the next over → 200', async () => {
     const s = await newStream();
     const res = await predict(s, { innings: 1, over: 0, bucket: '6-10' });
@@ -234,7 +234,7 @@ describe('POST /api/matches/:id/predictions (§8.7)', () => {
   });
 });
 
-describe('locking races (§10.3)', () => {
+describe('locking races', () => {
   it('PR-04: no prediction is stored once the over has its first ball', async () => {
     const users = await insertUsers(20);
     const s = await newStream();
@@ -306,7 +306,7 @@ describe('locking races (§10.3)', () => {
   });
 });
 
-describe('scoring and the leaderboard (§8.8, §10.4)', () => {
+describe('scoring and the leaderboard', () => {
   it('awards 10, 3 and 0 points and ranks the fans', async () => {
     const s = await newStream();
     const buckets: Bucket[] = ['0-5', '6-10', '11+'];
@@ -399,7 +399,7 @@ describe('scoring and the leaderboard (§8.8, §10.4)', () => {
   });
 });
 
-describe('live events (§9.6)', () => {
+describe('live events', () => {
   it('sends window and leaderboard frames after the ball that caused them', async () => {
     const s = await newStream();
     await predict(s, { innings: 1, over: 0, bucket: '0-5' });

@@ -4,7 +4,7 @@ import * as schema from './schema/index.js';
 
 /**
  * int8 (OID 20) → Number, refusing values outside the safe-integer range
- * (plan §6.2). Registered once, process-wide, before any pool is created.
+ *. Registered once, process-wide, before any pool is created.
  */
 export function parseSafeInt8(value: string): number {
   const n = Number(value);
@@ -32,7 +32,7 @@ export function createDb(connectionString: string, options: { max?: number } = {
     keepAlive: true,
     // Detect dead TCP sessions in seconds, not the OS default of hours.
     keepAliveInitialDelayMillis: 10_000,
-    // Bound every statement and abandoned transaction on the server side (plan §6.4).
+    // Bound every statement and abandoned transaction on the server side.
     statement_timeout: 15_000,
     idle_in_transaction_session_timeout: 30_000,
   });

@@ -1,6 +1,6 @@
 import { dictionary } from '@zxcvbn-ts/language-common';
 
-/** The 10,000 most common breached passwords, ranked (plan I-11). */
+/** The 10,000 most common breached passwords, ranked. */
 const COMMON_PASSWORDS: ReadonlySet<string> = new Set(
   dictionary['passwords-common'].slice(0, 10_000),
 );

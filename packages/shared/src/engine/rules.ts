@@ -1,5 +1,5 @@
 /**
- * Scoring rules (plan §7.5): a pure state machine. applyDelivery never mutates its input.
+ * Scoring rules: a pure state machine. applyDelivery never mutates its input.
  */
 import type { Rng } from './rng.js';
 import {
@@ -117,7 +117,7 @@ export function startInnings({
   };
 }
 
-/** Throws EngineError when an outcome breaks the Laws as modelled (plan §7.5). */
+/** Throws EngineError when an outcome breaks the Laws as modelled. */
 export function validateOutcome(o: DeliveryOutcome, freeHit: boolean): void {
   const bad = (msg: string): never => {
     throw new EngineError('INVALID_OUTCOME', msg);
@@ -197,7 +197,7 @@ function requireLive(s: InningsState): { striker: string; nonStriker: string; bo
   return { striker: s.strikerId, nonStriker: s.nonStrikerId, bowler: s.currentBowlerId };
 }
 
-/** Applies one delivery (plan §7.5 table and rules). */
+/** Applies one delivery. */
 export function applyDelivery(state: InningsState, outcome: DeliveryOutcome): DeliveryResult {
   const { striker, nonStriker, bowler: bowlerId } = requireLive(state);
   const isFreeHit = state.freeHitPending;
@@ -397,7 +397,7 @@ export function canCompleteOvers(
 }
 
 /**
- * Chooses the next over's bowler (plan §7.5): weighted by skill among bowlers who did not
+ * Chooses the next over's bowler: weighted by skill among bowlers who did not
  * bowl the previous over, have overs left, and leave a feasible plan for the rest.
  */
 export function selectNextBowler(
@@ -429,7 +429,7 @@ export function selectNextBowler(
   return { ...state, currentBowlerId: rng.weighted(candidates) };
 }
 
-/** Result once innings 2 has ended (plan §7.5 "Result"). */
+/** Result once innings 2 has ended. */
 export function matchResult(innings2: InningsState): MatchResult {
   if (innings2.inningsNo !== 2 || innings2.status !== 'completed' || innings2.target === null) {
     throw new EngineError('MATCH_NOT_OVER', 'result needs a completed second innings');

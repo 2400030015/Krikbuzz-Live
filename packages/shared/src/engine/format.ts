@@ -1,5 +1,5 @@
 /**
- * Integer-based display formatters (plan §7.5). Every rate is computed from integers
+ * Integer-based display formatters. Every rate is computed from integers
  * and rounded half-up to 2 dp once, on the final value.
  */
 import { BALLS_PER_OVER, MAX_LEGAL_BALLS } from './types.js';

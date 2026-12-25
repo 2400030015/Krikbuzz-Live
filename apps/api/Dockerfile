@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Krikbuzz API image (plan §18.2). Build from the repository root:
+# Krikbuzz API image. Build from the repository root:
 #   docker build -f apps/api/Dockerfile -t krikbuzz-api:<sha> .
 
 FROM node:22-bookworm-slim AS base

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bucketOf, scorePrediction } from '../src/index.js';
 
-describe('prediction buckets and scoring (plan §10.1)', () => {
+describe('prediction buckets and scoring', () => {
   it.each([
     [0, '0-5'],
     [5, '0-5'],

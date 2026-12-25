@@ -5,9 +5,9 @@ import type { RoomMember } from './room.js';
 
 export const BALL_BUFFER_CAP = 3000;
 export const EVENT_BUFFER_CAP = 500;
-/** Replay pauses while the socket has more than this queued (plan §9.3). */
+/** Replay pauses while the socket has more than this queued. */
 export const REPLAY_PAUSE_BYTES = 256 * 1024;
-/** A LIVE socket with more than this queued is a slow consumer (plan §9.7). */
+/** A LIVE socket with more than this queued is a slow consumer. */
 export const LIVE_MAX_BYTES = 1024 * 1024;
 
 export type ConnState = 'REPLAYING' | 'LIVE' | 'CLOSING';
@@ -19,7 +19,7 @@ export interface ConnOptions {
 }
 
 /**
- * One WebSocket subscriber (plan §9.2). While REPLAYING, live frames are buffered (bounded);
+ * One WebSocket subscriber. While REPLAYING, live frames are buffered (bounded);
  * once LIVE they are sent directly. `lastSentSeq` advances for every ball handled, even when
  * the `types` filter excludes balls, so dedupe and gap detection stay exact.
  */

@@ -40,7 +40,7 @@ declare module 'fastify' {
   }
 }
 
-/** Paths never written to logs (plan §14 "Logging"). */
+/** Paths never written to logs. */
 export const LOG_REDACT_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
@@ -159,7 +159,7 @@ export function buildApp({
       ...realtime,
     });
     const h = hub;
-    // Boot order (plan §9.4): the hub subscribes and reads last_seq before listen() accepts.
+    // Boot order: the hub subscribes and reads last_seq before listen() accepts.
     app.addHook('onReady', () => h.start(app.server));
     app.addHook('preClose', () => h.stop());
   }
@@ -223,7 +223,7 @@ export function buildApp({
     registerOpsRoutes(app, db.pool, config.STREAM_PUBLIC_ID, config.METRICS_TOKEN);
   }
 
-  // Same-origin SPA (plan §4.1): hashed assets cached for a year, index.html never cached.
+  // Same-origin SPA: hashed assets cached for a year, index.html never cached.
   const publicDir =
     config.PUBLIC_DIR !== undefined && existsSync(resolve(config.PUBLIC_DIR, 'index.html'))
       ? resolve(config.PUBLIC_DIR)
