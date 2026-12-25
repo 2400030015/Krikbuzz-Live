@@ -1016,8 +1016,8 @@ The `overs` row for `(match_id, innings_no, over_index)` is the prediction windo
 
 ```
 BEGIN
-  SELECT s.current_match_id, m.cycle_no FROM match_streams s JOIN matches m ON m.id = s.current_match_id
-   WHERE s.public_id = $id FOR SHARE OF s                                         -- (a)
+  SELECT id, current_match_id FROM match_streams WHERE public_id = $id FOR SHARE  -- (a) alone, no join
+  SELECT cycle_no FROM matches WHERE id = current_match_id
   body.cycle present and ≠ m.cycle_no → 409 STALE_CYCLE
   SELECT id, innings_no, over_index FROM overs
    WHERE match_id = current_match_id AND status = 'open' FOR SHARE                 -- the single eligible window
@@ -1029,7 +1029,7 @@ BEGIN
 COMMIT
 ```
 
-(a) is the key: every delivery takes `FOR UPDATE` on the same stream row, and `FOR SHARE` conflicts with it. While a prediction transaction runs, no ball can commit, so **first-delivery locking, innings completion and cycle rollover cannot interleave** with the validation. A prediction that starts while a delivery holds the lock waits, then reads the post-delivery state (READ COMMITTED takes a fresh snapshot per statement) and is rejected if its window was locked, voided or belongs to a finished cycle. Many predictions can hold `FOR SHARE` together; a delivery waits at most for the in-flight predictions (milliseconds). Lock order follows §6.4.
+(a) is a statement of its own because a locking `SELECT` that also joined `matches` would, after waiting for a rollover, re-check the join against the old match row and return nothing. (a) is the key: every delivery takes `FOR UPDATE` on the same stream row, and `FOR SHARE` conflicts with it. While a prediction transaction runs, no ball can commit, so **first-delivery locking, innings completion and cycle rollover cannot interleave** with the validation. A prediction that starts while a delivery holds the lock waits, then reads the post-delivery state (READ COMMITTED takes a fresh snapshot per statement) and is rejected if its window was locked, voided or belongs to a finished cycle. Many predictions can hold `FOR SHARE` together; a delivery waits at most for the in-flight predictions (milliseconds). Lock order follows §6.4.
 
 ### 10.4 Settlement (exactly once)
 
@@ -1050,7 +1050,7 @@ ON CONFLICT (match_id, user_id) DO UPDATE SET points = leaderboard_entries.point
 
 Guards: conditional status transition; `prediction_results` primary key; leaderboard increments computed only from rows actually inserted. Voided windows insert `outcome='void', points=0` and do not increment `settled_count`.
 
-After commit: `prediction_window` frame (`pw:<cycle>:<innings>:<over>:<status>`) and a leaderboard frame debounced 250 ms (`lb:<cycle>:<innings>:<over>`).
+After commit: `prediction_window` frame (`pw:<cycle>:<innings>:<over>:<status>`) and one leaderboard frame per settled over, without a debounce because overs settle at most once every few seconds (`lb:<cycle>:<innings>:<over>`).
 
 ### 10.5 Large-scale variant (not built for the challenge)
 
@@ -1746,7 +1746,7 @@ _Implementation notes (2026-12-21):_ The live-state loader replays the live inni
 
 Gate `pnpm verify:p5` (contract + local 50-client run + chaos). Commit `feat(realtime): websocket hub with race-safe replay and recovery paths`.
 
-_Implementation notes (2026-12-21):_ The hub (`apps/api/src/modules/realtime/`) attaches to Fastify's HTTP server in an `onReady` hook, after LISTEN is up and every stream's `last_seq` has been read, and stops in `preClose`. Rooms for streams created later load lazily; the highest NOTIFY seq seen per stream is kept, so a room created after a notification repairs at once. In-process publication fetches the committed ball by seq (one indexed query) and builds the frame from the same `toBallDTO` as REST. Replayed and repaired frames take `committedAt` from `ball_publications` when present, otherwise from `recorded_at`. Upgrade validation: a missing `matchId` gives 400, and a malformed or unknown one gives 404. The per-IP cap is `WS_MAX_CONN_PER_IP` (default 200), with the client IP resolved by `proxy-addr` under `TRUST_PROXY`, as for HTTP. Frame schemas for every §9.6 type live in `@krikbuzz/shared`. P5 emits `ball`, `match_status` and the `hello`/`replay_complete`/`notice`/`pong` control frames; commentary, chat, prediction-window and leaderboard frames arrive with their phases (P8-T06, P9, P10). `/api/metrics` (Prometheus text) needs `METRICS_TOKEN` and is 404 when it is unset. It reports connections, the commit→broadcast histogram, slow-consumer closes, replay frames, NOTIFY and reconciler repairs, LISTEN reconnects, `ball_publications` writes and failures, and event-loop delay. Load harnesses: `tools/loadtest/ws-fanout.ts` and `reconnect-chaos.ts` use HTTP and WebSocket only. The expected set comes from `GET /balls`; `ball_publications` is cross-checked in an integration test, not by the remote harness. Chat and AI traffic join the load scenario once those features exist (P13). `pnpm loadtest:local` (part of the gate) starts the built server with the simulator at a 500 ms tick and runs both harnesses. Reports go to `reports/loadtest/` (gitignored). **Incident during development:** in one gate run the simulator stalled for 588 s with nothing logged and PostgreSQL reporting no error; it did not reproduce in later runs. A frozen Docker VM is suspected (other containers on the host were crash-looping) but unproven. Mitigations: pool sessions get `statement_timeout` 15 s, `idle_in_transaction_session_timeout` 30 s and TCP keepalive after 10 s; a simulator watchdog logs any tick in flight for more than 3 s, and its recovery (tested); and the event-loop delay metric separates a process stall from a database stall. **Measured:** gate run (500 ms tick): fan-out 50 clients × 100 balls, 5,000/5,000 observations, 0 missing, duplicate or out-of-order, commit→receive max 14 ms; chaos 45 reconnects, 0 missing, duplicates or order violations; 207 inter-ball gaps, max 518 ms. Real-pace run (2.5 s tick, same host): fan-out 5,000/5,000, commit→receive p50 6 / p95 10 / p99 17 / max 22 ms; chaos 49 rounds with 245 reconnects, 0 missing, duplicates or order violations; 201 inter-ball gaps, max 2,517 ms, none ≥ 3 s. The external run against the live link is P6-T06.
+_Implementation notes (2026-12-21):_ The hub (`apps/api/src/modules/realtime/`) attaches to Fastify's HTTP server in an `onReady` hook, after LISTEN is up and every stream's `last_seq` has been read, and stops in `preClose`. Rooms for streams created later load lazily; the highest NOTIFY seq seen per stream is kept, so a room created after a notification repairs at once. In-process publication fetches the committed ball by seq (one indexed query) and builds the frame from the same `toBallDTO` as REST. Replayed and repaired frames take `committedAt` from `ball_publications` when present, otherwise from `recorded_at`. Upgrade validation: a missing `matchId` gives 400, and a malformed or unknown one gives 404. The per-IP cap is `WS_MAX_CONN_PER_IP` (default 200), with the client IP resolved by `proxy-addr` under `TRUST_PROXY`, as for HTTP. Frame schemas for every §9.6 type live in `@krikbuzz/shared`. P5 emits `ball`, `match_status` and the `hello`/`replay_complete`/`notice`/`pong` control frames; commentary, chat, prediction-window and leaderboard frames arrive with their phases (P8-T06, P9, P10). `/api/metrics` (Prometheus text) needs `METRICS_TOKEN` and is 404 when it is unset. It reports connections, the commit→broadcast histogram, slow-consumer closes, replay frames, NOTIFY and reconciler repairs, LISTEN reconnects, `ball_publications` writes and failures, and event-loop delay. Load harnesses: `tools/loadtest/ws-fanout.ts` and `reconnect-chaos.ts` use HTTP and WebSocket only. The expected set comes from `GET /balls`; `ball_publications` is cross-checked in an integration test, not by the remote harness. Chat and AI traffic join the load scenario once those features exist (P13). `pnpm loadtest:local` (part of the gate) starts the built server with the simulator at a 500 ms tick and runs both harnesses. Reports go to `reports/loadtest/` (gitignored). **Incident during development:** in one gate run the simulator stalled for 588 s with nothing logged and PostgreSQL reporting no error; it did not reproduce in later runs. Cause (found 2026-12-25): the laptop was asleep; the Windows event log shows Modern Standby from 12:36:58Z to 12:46:47Z, and the delayed ball was recorded at 12:46:48Z. Mitigations: pool sessions get `statement_timeout` 15 s, `idle_in_transaction_session_timeout` 30 s and TCP keepalive after 10 s; a simulator watchdog logs any tick in flight for more than 3 s, and its recovery (tested); and the event-loop delay metric separates a process stall from a database stall. **Measured:** gate run (500 ms tick): fan-out 50 clients × 100 balls, 5,000/5,000 observations, 0 missing, duplicate or out-of-order, commit→receive max 14 ms; chaos 45 reconnects, 0 missing, duplicates or order violations; 207 inter-ball gaps, max 518 ms. Real-pace run (2.5 s tick, same host): fan-out 5,000/5,000, commit→receive p50 6 / p95 10 / p99 17 / max 22 ms; chaos 49 rounds with 245 reconnects, 0 missing, duplicates or order violations; 201 inter-ball gaps, max 2,517 ms, none ≥ 3 s. The external run against the live link is P6-T06.
 
 #### P6 — Early production deployment (4–5 h) · depends: P5
 - [ ] **P6-T01** Provision India-region VM, domain, Docker, firewall (80/443 only).
@@ -1778,13 +1778,13 @@ _Implementation notes (2026-12-21, repository half; the live half waits on the V
 Gate `pnpm verify:p7`. Commit `feat(web): live match centre with accurate hydration and reconnect`.
 
 #### P8 — Predictions and leaderboard (6–7 h) · depends: P2, P4
-- [ ] **P8-T01** Buckets and matrix in shared package.
-- [ ] **P8-T02** Submission transaction (§10.3): strict `{innings, over, bucket}`, optional `cycle`, single eligible window (I-17), `STALE_CYCLE` / `OVER_LOCKED` / `OVER_NOT_ELIGIBLE`.
-- [ ] **P8-T03** Verify the P4 window lifecycle under concurrency (first delivery legal or illegal, innings end, rollover).
-- [ ] **P8-T04** Settlement and voiding exactly once (§10.4, cycle completion voiding).
-- [ ] **P8-T05** Leaderboard queries, tie-breaks, `me`, cycle parameter.
-- [ ] **P8-T06** `prediction_window` (with `windowVersion`, `eligible`) and debounced `leaderboard` frames (with `leaderboardVersion`); ETag revalidation.
-- [ ] **P8-T07** `GET /predictions/me`.
+- [x] **P8-T01** Buckets and matrix in shared package.
+- [x] **P8-T02** Submission transaction (§10.3): strict `{innings, over, bucket}`, optional `cycle`, single eligible window (I-17), `STALE_CYCLE` / `OVER_LOCKED` / `OVER_NOT_ELIGIBLE`.
+- [x] **P8-T03** Verify the P4 window lifecycle under concurrency (first delivery legal or illegal, innings end, rollover).
+- [x] **P8-T04** Settlement and voiding exactly once (§10.4, cycle completion voiding).
+- [x] **P8-T05** Leaderboard queries, tie-breaks, `me`, cycle parameter.
+- [x] **P8-T06** `prediction_window` (with `windowVersion`, `eligible`) and `leaderboard` frames (with `leaderboardVersion`). ETag revalidation was left out: clients re-read over HTTP.
+- [x] **P8-T07** `GET /predictions/me`.
 - [ ] **P8-T08** PredictPanel states (eligible over, locked, settled, stale cycle), leaderboard UI, reconciliation after reconnect (§9.9).
 - [ ] **P8-T09** Tests PR-01…PR-17, IT-09, IT-10 (settlement), IT-20 (prediction/leaderboard part), E2E-03.
 

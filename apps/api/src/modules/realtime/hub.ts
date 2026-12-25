@@ -12,6 +12,7 @@ import {
 } from '@krikbuzz/shared';
 import type { Metrics } from '../../lib/metrics.js';
 import { BALL_NOTIFY_CHANNEL, type CommittedDelivery } from '../sim/commit.js';
+import { predictionEvents } from '../predictions/events.js';
 import { Conn } from './conn.js';
 import { ballFrame, eventFrame, fetchBalls, type Frame } from './frames.js';
 import { Room } from './room.js';
@@ -169,6 +170,7 @@ export class Hub {
         this.o.metrics.commitToBroadcastMs.observe(publishedAt.getTime() - d.committedAt.getTime());
       }
       this.writePublication(d, publishedAt);
+      await this.publishPredictionEvents(room.publicId, d);
       if (d.inningsEnded) {
         this.publishEvent(room.publicId, {
           type: 'match_status',
@@ -203,6 +205,17 @@ export class Hub {
       }
     } catch (err) {
       this.o.log.warn({ err, seq: d.seq }, 'local publish failed; NOTIFY/reconciler will recover');
+    }
+  }
+
+  /** Clients can re-read this state over HTTP (plan §9.9), so a failure is only logged. */
+  private async publishPredictionEvents(publicId: string, d: CommittedDelivery): Promise<void> {
+    try {
+      for (const ev of await predictionEvents(this.o.pool, publicId, d)) {
+        this.publishEvent(publicId, ev);
+      }
+    } catch (err) {
+      this.o.log.warn({ err, seq: d.seq }, 'prediction events were not published');
     }
   }
 

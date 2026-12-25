@@ -15,6 +15,7 @@ import { Metrics } from './lib/metrics.js';
 import { createJwtService } from './modules/auth/jwt.js';
 import { registerAuth } from './modules/auth/routes.js';
 import { registerMatchRoutes } from './modules/matches/routes.js';
+import { registerPredictionRoutes } from './modules/predictions/routes.js';
 import { registerOpsRoutes } from './modules/ops/routes.js';
 import { Hub, type HubHooks } from './modules/realtime/hub.js';
 
@@ -130,6 +131,7 @@ export function buildApp({
     registerMatchRoutes(app, db.pool, async (d) => {
       await app.hub?.publishCommitted(d);
     });
+    registerPredictionRoutes(app, db.pool);
     registerOpsRoutes(app, db.pool, config.STREAM_PUBLIC_ID, config.METRICS_TOKEN);
   }
 

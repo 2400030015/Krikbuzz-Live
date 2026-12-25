@@ -10,6 +10,7 @@ import {
 } from '@krikbuzz/shared';
 import { withTransaction } from '../../db/tx.js';
 import { HttpError, validationError } from '../../lib/errors.js';
+import { eligibleWindow } from '../predictions/service.js';
 import { commitDelivery, type CommittedDelivery } from '../sim/commit.js';
 import {
   BALL_DTO_SELECT,
@@ -302,6 +303,7 @@ export function registerMatchRoutes(
             balls: thisOver.rows.map((r) => ({ seq: r.seq, outcome: r.outcome_code })),
           },
           partnership: { runs: cur.partnership_runs, balls: cur.partnership_balls },
+          eligible: await eligibleWindow(c, m.id),
         };
       },
       SNAPSHOT,
