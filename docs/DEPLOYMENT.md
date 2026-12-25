@@ -105,6 +105,6 @@ count.
 - **Logs:** JSON on stdout, rotated by Docker (`json-file`, 10 MB × 5 per container, set in
   compose). `docker compose -f infra/docker-compose.yml logs -f api`.
 - **Metrics:** `curl -H "Authorization: Bearer $METRICS_TOKEN" https://<domain>/api/metrics`.
-- **Rollback:** `sh infra/deploy.sh --rollback` (or redeploy any earlier SHA). Versions before `cb56ba4` do not know the second server: go back to one first.
+- **Rollback:** `sh infra/deploy.sh --rollback` (or redeploy any earlier SHA). Versions before `5ce654d` do not know the second server: go back to one first.
 - **Restart behaviour:** on SIGTERM the simulator releases its advisory lock, WebSocket clients
   get close code 1012 and reconnect with their last seq, then HTTP drains (grace 20 s).
