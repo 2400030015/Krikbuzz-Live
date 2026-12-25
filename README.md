@@ -181,8 +181,7 @@ flowchart LR
 
 A ball is **saved, then sent**. If the AI is slow, asleep or gone, the ball has already landed on your phone.
 
-<details>
-<summary><b>What happens when you come out of the tunnel, step by step</b></summary>
+### Out of the tunnel, step by step
 
 ```mermaid
 sequenceDiagram
@@ -200,10 +199,7 @@ sequenceDiagram
 
 Why put balls aside **before** reading the old ones? Otherwise, a ball bowled in between would be in neither pile. Code: [`hub.ts`](apps/api/src/modules/realtime/hub.ts), [`connection.ts`](apps/web/src/live/connection.ts).
 
-</details>
-
-<details>
-<summary><b>The life of a prediction</b></summary>
+### The life of a prediction
 
 ```mermaid
 stateDiagram-v2
@@ -217,8 +213,6 @@ stateDiagram-v2
 ```
 
 A pick and the first ball lock the same row in the database, so one of them is always clearly first.
-
-</details>
 
 <details>
 <summary><b>How the AI is kept on a lead</b></summary>
