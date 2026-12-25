@@ -1,5 +1,6 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { clock } from '../lib/format';
+import { useSpeech } from '../lib/speech';
 import { useAsk, type Asked } from '../stores/ask';
 import { SourceLabel } from './SourceLabel';
 import { Skeleton } from './states';
@@ -50,11 +51,29 @@ function Entry({ item }: { item: Asked }) {
   );
 }
 
+function MicIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-6 fill-none stroke-current stroke-2"
+    >
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function AskView({ online }: { online: boolean }) {
   const { asked, busy, ask } = useAsk();
   const [text, setText] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const voice = useSpeech((heard) => {
+    setText(heard.slice(0, 300));
+  });
   const send = (question: string) => {
     if (busy || !online || question === '') return;
+    voice.cancel();
     setText('');
     void ask(question);
   };
@@ -71,6 +90,7 @@ export function AskView({ online }: { online: boolean }) {
         </label>
         <div className="mt-2 flex gap-2">
           <input
+            ref={input}
             id="question"
             value={text}
             maxLength={300}
@@ -82,6 +102,22 @@ export function AskView({ online }: { online: boolean }) {
             }}
             className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-bg px-3"
           />
+          {voice.supported && (
+            <button
+              type="button"
+              aria-label={voice.listening ? 'Stop listening' : 'Speak your question'}
+              aria-pressed={voice.listening}
+              disabled={busy || !online}
+              onClick={() => {
+                if (voice.listening) voice.stop();
+                else voice.start();
+                input.current?.focus({ preventScroll: true });
+              }}
+              className={`btn px-3 disabled:opacity-50 ${voice.listening ? 'listening bg-ball-red text-white' : 'border border-line'}`}
+            >
+              <MicIcon />
+            </button>
+          )}
           <button
             type="submit"
             disabled={busy || !online || text.trim() === ''}
@@ -90,6 +126,15 @@ export function AskView({ online }: { online: boolean }) {
             Ask
           </button>
         </div>
+        <p role="status" className="text-sm">
+          {voice.listening ? (
+            <span className="mt-2 block text-muted">
+              Listening. Check the words, then press Ask.
+            </span>
+          ) : (
+            voice.problem !== null && <span className="mt-2 block text-warn">{voice.problem}</span>
+          )}
+        </p>
         {!online && (
           <p className="mt-2 text-warn">You are offline. Ask again when you reconnect.</p>
         )}

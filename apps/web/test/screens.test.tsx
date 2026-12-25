@@ -144,6 +144,65 @@ describe('ask the match', () => {
   });
 });
 
+describe('asking by voice', () => {
+  class FakeRecognition {
+    static last: FakeRecognition;
+    lang = '';
+    onresult: ((e: unknown) => void) | null = null;
+    onerror: ((e: { error: string }) => void) | null = null;
+    onend: (() => void) | null = null;
+    start = vi.fn();
+    stop = vi.fn();
+    abort = vi.fn();
+    constructor() {
+      FakeRecognition.last = this;
+    }
+    hear(...parts: string[]) {
+      act(() => this.onresult?.({ results: parts.map((transcript) => [{ transcript }]) }));
+    }
+  }
+  const openAsk = async () => {
+    await start();
+    await userEvent.click(screen.getByRole('tab', { name: 'Ask' }));
+  };
+
+  it('has no microphone button where the browser cannot listen', async () => {
+    await openAsk();
+    expect(screen.queryByRole('button', { name: 'Speak your question' })).not.toBeInTheDocument();
+  });
+
+  it('shows the words first and sends them only when the fan presses Ask', async () => {
+    vi.stubGlobal('webkitSpeechRecognition', FakeRecognition);
+    await openAsk();
+    await userEvent.click(screen.getByRole('button', { name: 'Speak your question' }));
+    expect(FakeRecognition.last.lang).toBe('en-IN');
+    expect(screen.getByText(/Listening/)).toBeInTheDocument();
+    FakeRecognition.last.hear('who is');
+    FakeRecognition.last.hear('who is the top', ' scorer');
+    act(() => FakeRecognition.last.onend?.());
+    const box = screen.getByLabelText('Ask about this match');
+    expect(box).toHaveValue('who is the top scorer');
+    expect(server.bodies).toEqual([]);
+    await userEvent.type(box, '?');
+    await userEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    expect(server.bodies).toEqual([{ question: 'who is the top scorer?' }]);
+  });
+
+  it('explains a blocked microphone, and stops listening when the tab closes', async () => {
+    vi.stubGlobal('webkitSpeechRecognition', FakeRecognition);
+    await openAsk();
+    await userEvent.click(screen.getByRole('button', { name: 'Speak your question' }));
+    act(() => {
+      FakeRecognition.last.onerror?.({ error: 'not-allowed' });
+      FakeRecognition.last.onend?.();
+    });
+    expect(screen.getByText(/The microphone is blocked/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Speak your question' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Feed' }));
+    expect(FakeRecognition.last.abort).toHaveBeenCalled();
+  });
+});
+
 describe('fan chat', () => {
   const said = (chatSeq: number, text: string, name = 'Riya') => ({
     id: String(chatSeq + 100),

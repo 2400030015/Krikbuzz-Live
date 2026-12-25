@@ -112,7 +112,16 @@
   background: var(--surface-2);
   animation: loading 1.4s ease-in-out infinite;
 }
+@keyframes listening {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--ball-red) 35%, transparent);
+  }
+}
+.listening {
+  animation: listening 1.4s ease-in-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
+  .listening,
   .arrive,
   .skeleton {
     animation: none;
