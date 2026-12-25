@@ -15,6 +15,7 @@ A live cricket match centre: every ball on every phone in well under a second, a
 
 ## What it does
 
+- **Opening.** A short 3D film (it can be skipped, plays once per visit, and is left out for people who asked for less motion), then log in, sign up, continue with Google, or just watch.
 - **Live feed.** Each delivery is stored once with a sequence number that has no gaps. The scoreboard is calculated from legal balls only.
 - **Realtime.** A WebSocket sends every ball to every fan. A client reconnects with its last `seq` and gets the missed balls first, in order.
 - **Predictions.** One pick per fan for the next over, locked by its first ball. 10 points for the right range, 3 for the one next to it, with a live leaderboard.
@@ -33,7 +34,7 @@ Measured on 25 December 2026. Nothing here is an estimate.
 | 4,000 clients on one laptop, one server process, 8 balls                 | 32,000 of 32,000 delivered in order, slowest 153 ms                   |
 | Two servers on one laptop, 25 clients each                               | Every ball in order on both, slowest 63 ms                            |
 | The server that runs the match killed                                    | The other took over; the longest gap between two balls was 1.8 s      |
-| Tests                                                                    | 150 shared, 194 server, 45 web, 197 with a real database, all passing |
+| Tests                                                                    | 150 shared, 194 server, 50 web, 202 with a real database, all passing |
 | Contract tests on the live link                                          | 15 passed. The admin check was skipped: no admin account there yet    |
 | Contract tests against the production build, run locally                 | 16 of 16, the admin check included                                    |
 | axe-core on every tab and on sign up (phone and desktop, dark and light) | No WCAG 2.2 A or AA violations found                                  |

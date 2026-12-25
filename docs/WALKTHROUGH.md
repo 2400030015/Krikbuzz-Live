@@ -2,7 +2,7 @@
 
 ## A five-minute demo
 
-1. **Open the live link on a phone.** The score moves every 2.5 seconds. Point at the ball numbers and the "AI" and "Auto" labels.
+1. **Open the live link on a phone.** After the opening film, the login page already shows the live score. Log in, or choose "Just watch". The score moves every 2.5 seconds. Point at the ball numbers and the "AI" and "Auto" labels.
 2. **Turn on airplane mode for 20 seconds.** The banner says "Offline, last updated at …". Open Scorecard: it still works. Turn it off: the badge says "Catching up", and every missed ball is in the feed.
 3. **Sign up and pick a range for the next over.** Try to pick again: not possible. When the over ends, the points and the leaderboard appear by themselves.
 4. **Chat from two windows.** Both see it at once. Send an abusive word: refused. Send six quickly: a countdown.

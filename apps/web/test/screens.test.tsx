@@ -37,6 +37,7 @@ beforeEach(() => {
   useAsk.setState({ asked: [], busy: false });
   useChat.setState({ messages: null, hasMore: false, error: null });
   useAuth.getState().signOut();
+  useAuth.getState().watch();
 });
 afterEach(() => {
   vi.unstubAllGlobals();

@@ -16,6 +16,7 @@ import { AiGateway } from './modules/ai/gateway.js';
 import { geminiProvider, nullProvider, type LlmProvider } from './modules/ai/provider.js';
 import { registerAskRoutes } from './modules/ask/routes.js';
 import { registerChatRoutes } from './modules/chat/routes.js';
+import { googleVerifier, type GoogleVerifier } from './modules/auth/google.js';
 import { createJwtService } from './modules/auth/jwt.js';
 import { registerAuth } from './modules/auth/routes.js';
 import { registerMatchRoutes } from './modules/matches/routes.js';
@@ -69,6 +70,8 @@ export interface BuildAppOptions {
   llm?: LlmProvider;
   /** Sends browser notifications (default: Web Push when keys are configured). */
   push?: PushTransport;
+  /** Checks Google sign-ins (default: with Google's keys when GOOGLE_CLIENT_ID is set). */
+  google?: GoogleVerifier;
   /** The link to other servers (default: Redis when REDIS_URL is set). */
   bus?: Bus;
   /** WebSocket hub tuning and test hooks; `false` disables the hub. */
@@ -103,6 +106,7 @@ export function buildApp({
   realtime,
   llm,
   push,
+  google,
   bus,
 }: BuildAppOptions): FastifyInstance {
   const loggerOptions: Pick<FastifyServerOptions, 'logger' | 'loggerInstance'> =
@@ -208,7 +212,9 @@ export function buildApp({
       }),
       config.JWT_TTL,
     );
-    registerAuth(app, { pool: db.pool, db: db.db, jwt }, config);
+    const clientId = config.GOOGLE_CLIENT_ID;
+    const verifyGoogle = google ?? (clientId === undefined ? null : googleVerifier(clientId));
+    registerAuth(app, { pool: db.pool, db: db.db, jwt, google: verifyGoogle }, config);
     registerMatchRoutes(app, db.pool, (d) => app.deliver(d));
     registerPushRoutes(app, db.pool, transport === null ? null : (vapid.publicKey ?? null));
     registerPredictionRoutes(app, db.pool);

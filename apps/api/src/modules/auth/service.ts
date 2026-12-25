@@ -3,12 +3,14 @@ import { and, eq, sql } from 'drizzle-orm';
 import {
   SignupBodySchema,
   LoginBodySchema,
+  GoogleBodySchema,
   type AuthResponse,
   type PublicUser,
 } from '@krikbuzz/shared';
 import type { Db } from '../../db/client.js';
 import { users } from '../../db/schema/index.js';
 import { HttpError, forbidden, unauthorized, validationError } from '../../lib/errors.js';
+import type { GoogleVerifier } from './google.js';
 import type { JwtService } from './jwt.js';
 import { hashPassword, needsRehash, verifyDummy, verifyPassword } from './password.js';
 
@@ -16,6 +18,8 @@ export interface AuthDeps {
   pool: pg.Pool;
   db: Db;
   jwt: JwtService;
+  /** Null when Google sign-in is not set up. */
+  google: GoogleVerifier | null;
 }
 
 export type UserRow = typeof users.$inferSelect;
@@ -67,7 +71,7 @@ export async function login(deps: AuthDeps, body: unknown): Promise<AuthResponse
   const { email, password } = parsed.data;
 
   const [u] = await deps.db.select().from(users).where(eq(users.email, email));
-  if (u === undefined) {
+  if (u?.passwordHash == null) {
     await verifyDummy(password);
     throw invalidCredentials();
   }
@@ -80,6 +84,38 @@ export async function login(deps: AuthDeps, body: unknown): Promise<AuthResponse
     .where(eq(users.id, u.id))
     .returning();
   return issue(deps, updated ?? u);
+}
+
+/**
+ * POST /api/auth/google — signs in, or creates a fan account the first time. An account made with
+ * a password is never joined to a Google one: sign-up does not check who owns an address, so
+ * joining them would let whoever registered it first into the other person's account.
+ */
+export async function googleSignIn(deps: AuthDeps, body: unknown): Promise<AuthResponse> {
+  if (deps.google === null) throw new HttpError(404, 'NOT_FOUND', 'Google sign-in is not set up');
+  const parsed = GoogleBodySchema.safeParse(body);
+  if (!parsed.success) throw validationError(parsed.error);
+  const who = await deps.google(parsed.data.credential);
+  if (who === null) {
+    throw new HttpError(401, 'INVALID_CREDENTIALS', 'Google sign-in did not work. Try again.');
+  }
+  await deps.db
+    .insert(users)
+    .values({ email: who.email, name: who.name, googleSub: who.sub, role: 'fan' })
+    .onConflictDoNothing();
+  const [u] = await deps.db
+    .update(users)
+    .set({ lastLoginAt: sql`now()` })
+    .where(eq(users.googleSub, who.sub))
+    .returning();
+  if (u === undefined) {
+    throw new HttpError(
+      409,
+      'EMAIL_TAKEN',
+      'This email already has an account with a password. Log in with the password instead.',
+    );
+  }
+  return issue(deps, u);
 }
 
 /**

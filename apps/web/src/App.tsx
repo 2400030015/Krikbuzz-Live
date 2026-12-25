@@ -1,6 +1,10 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Link, Route, Routes } from 'react-router';
+import { useState } from 'react';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
+import { Intro } from './intro/Intro';
 import { queryClient } from './lib/queries';
+import { loadSaved } from './live/saved';
+import { useAuth } from './stores/auth';
 import { AuthPage } from './pages/AuthPage';
 import { MatchPage } from './pages/MatchPage';
 
@@ -16,10 +20,17 @@ function NotFound() {
   );
 }
 
+/** Login comes first. Without a connection nobody can log in, so the saved match opens instead. */
+function Home() {
+  const allowed = useAuth((s) => s.user !== null || s.guest);
+  const [offline] = useState(() => !navigator.onLine && loadSaved() !== null);
+  return allowed || offline ? <MatchPage /> : <Navigate to="/login" replace />;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<MatchPage />} />
+      <Route path="/" element={<Home />} />
       <Route path="/login" element={<AuthPage key="login" mode="login" />} />
       <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
       <Route path="*" element={<NotFound />} />
@@ -30,9 +41,11 @@ export function AppRoutes() {
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
+      <Intro>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </Intro>
     </QueryClientProvider>
   );
 }

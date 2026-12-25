@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DbHandle } from '../../src/db/client.js';
 import { runMigrations } from '../../src/db/migrate.js';
@@ -8,6 +9,10 @@ import { SEED_TEAMS } from '../../src/db/seed/data.js';
 
 const SEED_NAMES = SEED_TEAMS.map((t) => t.name);
 
+const journal = JSON.parse(
+  readFileSync(new URL('../../drizzle/meta/_journal.json', import.meta.url), 'utf8'),
+) as { entries: unknown[] };
+
 let h: DbHandle;
 beforeAll(() => {
   h = openTestDb();
@@ -17,11 +22,11 @@ afterAll(async () => {
 });
 
 describe('migrations', () => {
-  it('applied both migrations to the empty test database', async () => {
+  it('applied every migration to the empty test database', async () => {
     const r = await h.pool.query<{ n: number }>(
       'SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations',
     );
-    expect(r.rows[0]?.n).toBe(2);
+    expect(r.rows[0]?.n).toBe(journal.entries.length);
   });
 
   it('re-running migrations is a no-op', async () => {
@@ -29,7 +34,7 @@ describe('migrations', () => {
     const r = await h.pool.query<{ n: number }>(
       'SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations',
     );
-    expect(r.rows[0]?.n).toBe(2);
+    expect(r.rows[0]?.n).toBe(journal.entries.length);
   });
 
   it('created all 23 tables and no citext dependency', async () => {

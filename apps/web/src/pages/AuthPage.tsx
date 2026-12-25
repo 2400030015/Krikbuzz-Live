@@ -1,9 +1,12 @@
 import { useRef, useState, type SubmitEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { LoginBodySchema, SignupBodySchema } from '@krikbuzz/shared';
+import { LoginBodySchema, SignupBodySchema, type AuthResponse } from '@krikbuzz/shared';
+import { GoogleButton } from '../components/GoogleButton';
+import { Mark } from '../components/icons';
+import { LiveTeaser } from '../components/LiveTeaser';
 import { ApiError, messageOf } from '../lib/api';
-import { keys, postLogin, postSignup, queryClient } from '../lib/queries';
+import { keys, postGoogle, postLogin, postSignup, queryClient } from '../lib/queries';
 import { useAuth } from '../stores/auth';
 
 type Field = 'name' | 'email' | 'password';
@@ -42,13 +45,15 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const navigate = useNavigate();
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Errors>({});
+  const enter = async (auth: AuthResponse) => {
+    useAuth.getState().signIn(auth);
+    queryClient.removeQueries({ queryKey: keys.myPredictions });
+    await navigate('/', { replace: true });
+  };
+  const google = useMutation({ mutationFn: postGoogle, onSuccess: enter });
   const send = useMutation({
     mutationFn: (v: Values) => (signup ? postSignup(v) : postLogin(v)),
-    onSuccess: async (auth) => {
-      useAuth.getState().signIn(auth);
-      queryClient.removeQueries({ queryKey: keys.myPredictions });
-      await navigate('/', { replace: true });
-    },
+    onSuccess: enter,
     onError: (err) => {
       if (err instanceof ApiError && err.code === 'EMAIL_TAKEN') {
         show({ email: 'This email already has an account. Log in instead.' });
@@ -71,7 +76,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
     const values = { name: text('name'), email: text('email'), password: text('password') };
     const found = validate(mode, values);
     show(found);
-    if (Object.keys(found).length === 0) send.mutate(values);
+    if (Object.keys(found).length === 0) {
+      google.reset();
+      send.mutate(values);
+    }
   };
 
   if (user !== null) return <Navigate to="/" replace />;
@@ -114,47 +122,77 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
 
   const fieldError = send.error instanceof ApiError && send.error.code === 'EMAIL_TAKEN';
   return (
-    <main className="mx-auto max-w-sm px-4 py-8">
-      <Link to="/" className="btn -ml-4 text-sky">
-        ← Back to the match
-      </Link>
-      <h1 className="score mt-4 text-4xl font-bold">
-        {signup ? 'Join the match' : 'Welcome back'}
-      </h1>
-      <p className="mt-1 text-muted">
-        {signup
-          ? 'Predict every over and climb the leaderboard.'
-          : 'Log in to make your predictions.'}
+    <main className="mx-auto grid min-h-dvh max-w-6xl content-start gap-6 px-4 py-5 lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[auto_1fr] lg:content-stretch lg:gap-x-14 lg:py-8">
+      <p className="score flex items-center gap-2 text-3xl font-semibold lg:col-span-2">
+        <Mark />
+        <span className="pt-1">Krikbuzz</span>
       </p>
-      <form ref={form} noValidate onSubmit={onSubmit} className="mt-6 space-y-5">
-        {signup && field('name', 'Name', 'text', 'nickname', 'Shown on the leaderboard.')}
-        {field('email', 'Email', 'email', 'email')}
-        {field(
-          'password',
-          'Password',
-          'password',
-          signup ? 'new-password' : 'current-password',
-          signup ? 'At least 8 characters. Longer is safer.' : undefined,
-        )}
-        {send.isError && !fieldError && (
-          <p role="alert" className="text-red-text">
-            {messageOf(send.error)}
+      <LiveTeaser />
+      <div className="w-full max-w-sm justify-self-center lg:max-w-none lg:self-center">
+        <h1 className="score text-5xl font-semibold">
+          {signup ? 'Join the match' : 'Welcome back'}
+        </h1>
+        <p className="mt-1 text-muted">
+          {signup
+            ? 'Predict every over and climb the leaderboard.'
+            : 'Log in to predict, chat and follow every ball.'}
+        </p>
+        <GoogleButton
+          signup={signup}
+          onCredential={(credential) => {
+            send.reset();
+            google.mutate(credential);
+          }}
+        />
+        {google.isPending && (
+          <p role="status" className="mt-3">
+            Signing you in…
           </p>
         )}
-        <button
-          type="submit"
-          disabled={send.isPending}
-          className="btn btn-main w-full disabled:opacity-60"
+        {google.isError && (
+          <p role="alert" className="mt-3 text-red-text">
+            {messageOf(google.error)}
+          </p>
+        )}
+        <form ref={form} noValidate onSubmit={onSubmit} className="mt-6 space-y-5">
+          {signup && field('name', 'Name', 'text', 'nickname', 'Shown on the leaderboard.')}
+          {field('email', 'Email', 'email', 'email')}
+          {field(
+            'password',
+            'Password',
+            'password',
+            signup ? 'new-password' : 'current-password',
+            signup ? 'At least 8 characters. Longer is safer.' : undefined,
+          )}
+          {send.isError && !fieldError && (
+            <p role="alert" className="text-red-text">
+              {messageOf(send.error)}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={send.isPending}
+            className="btn btn-main w-full disabled:opacity-60"
+          >
+            {send.isPending ? 'One moment…' : signup ? 'Sign up' : 'Log in'}
+          </button>
+        </form>
+        <p className="mt-6 text-muted">
+          {signup ? 'Already have an account?' : 'New here?'}{' '}
+          <Link to={signup ? '/login' : '/signup'} className="font-semibold text-sky underline">
+            {signup ? 'Log in' : 'Sign up'}
+          </Link>
+        </p>
+        <Link
+          to="/"
+          onClick={() => {
+            useAuth.getState().watch();
+          }}
+          className="btn mt-2 -ml-4 text-muted underline"
         >
-          {send.isPending ? 'One moment…' : signup ? 'Sign up' : 'Log in'}
-        </button>
-      </form>
-      <p className="mt-6 text-muted">
-        {signup ? 'Already have an account?' : 'New here?'}{' '}
-        <Link to={signup ? '/login' : '/signup'} className="font-semibold text-sky underline">
-          {signup ? 'Log in' : 'Sign up'}
+          Just watch, without an account
         </Link>
-      </p>
+      </div>
     </main>
   );
 }

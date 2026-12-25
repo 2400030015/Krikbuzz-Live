@@ -49,6 +49,7 @@ export async function api<T>(
   // A rejected token is useless from now on; keep a newer one if the user just signed in again.
   if (res.status === 401 && token !== null && useAuth.getState().token === token) {
     useAuth.getState().signOut();
+    useAuth.getState().watch(); // a session that ends during a match does not close the match
   }
   const envelope = ErrorEnvelopeSchema.safeParse(body);
   if (!envelope.success) {

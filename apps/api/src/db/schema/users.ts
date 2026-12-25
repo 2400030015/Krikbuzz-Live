@@ -8,7 +8,9 @@ export const users = pgTable(
     id: pkUuid(),
     email: text('email').notNull().unique(),
     name: text('name').notNull(),
-    passwordHash: text('password_hash').notNull(),
+    /** Null for an account that signs in with Google. */
+    passwordHash: text('password_hash'),
+    googleSub: text('google_sub').unique(),
     role: text('role', { enum: ['fan', 'admin'] })
       .notNull()
       .default('fan'),
@@ -21,6 +23,7 @@ export const users = pgTable(
     check('users_email_len', sql`char_length(${t.email}) BETWEEN 3 AND 254`),
     check('users_name_len', sql`char_length(${t.name}) BETWEEN 1 AND 40`),
     check('users_role', sql`${t.role} IN ('fan','admin')`),
+    check('users_can_sign_in', sql`${t.passwordHash} IS NOT NULL OR ${t.googleSub} IS NOT NULL`),
     check('users_token_version', sql`${t.tokenVersion} >= 0`),
   ],
 );

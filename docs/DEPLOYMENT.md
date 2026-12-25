@@ -66,6 +66,14 @@ grep -q '^VAPID_PUBLIC_KEY=' .env || docker compose -f infra/docker-compose.yml 
   run --rm -T --no-deps api node dist/scripts/vapid-keys.js >> .env
 ```
 
+### Sign in with Google
+
+Optional. Without it, the button is hidden and email sign-up works as before.
+
+1. In [Google Cloud](https://console.cloud.google.com/auth/clients), create a project and fill in the consent screen: app name, your email, audience **External**. Then press **Publish app**, or only listed test users can sign in.
+2. Create a client of type **Web application**. Under **Authorized JavaScript origins**, add `https://<domain>`. No redirect address is needed.
+3. Put the client id in `.env` as `GOOGLE_CLIENT_ID=….apps.googleusercontent.com` and run `deploy.sh` again. The id is public. The client secret is not used: do not put it anywhere.
+
 ### Two API servers
 
 Set these three in `.env` and run `deploy.sh` again. To go back to one, remove the first and restore the others (`api:3000` and `1`).

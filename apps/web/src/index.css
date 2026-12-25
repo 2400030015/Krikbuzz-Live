@@ -182,6 +182,70 @@
   }
 }
 
+/* The opening film, over everything until it ends or is skipped. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: #050d12;
+  --sky: #ffc865;
+}
+.intro-leaving {
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.06);
+  transition:
+    opacity 600ms ease-in,
+    transform 650ms ease-in;
+}
+/* Cinema bars and darker corners. */
+.intro-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-block: 6.5vh solid #000;
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.55));
+}
+/* The board comes down on two ropes and swings to rest. */
+.intro-board {
+  position: relative;
+  transform-origin: 50% -60vh;
+  animation: board-drop 1.1s cubic-bezier(0.25, 1.25, 0.45, 1) both;
+}
+.intro-board::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 12%;
+  right: 12%;
+  height: 100vh;
+  border-inline: 3px solid #c9b48a;
+}
+.intro-board .board {
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.55);
+}
+@keyframes board-drop {
+  from {
+    transform: translateY(-95vh) rotate(-2.5deg);
+  }
+  70% {
+    transform: translateY(0) rotate(0.7deg);
+  }
+}
+.intro-plate {
+  animation-duration: 560ms;
+  animation-fill-mode: backwards;
+}
+.intro-line {
+  animation: line-in 500ms 1.35s ease-out backwards;
+}
+@keyframes line-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes arrive {
   from {
     opacity: 0;

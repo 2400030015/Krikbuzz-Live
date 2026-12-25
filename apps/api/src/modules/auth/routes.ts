@@ -4,6 +4,7 @@ import { HttpError } from '../../lib/errors.js';
 import { enforceRateLimit } from '../../lib/rate-limit.js';
 import {
   authenticate,
+  googleSignIn,
   login,
   signup,
   toPublicUser,
@@ -54,6 +55,15 @@ export function registerAuth(app: FastifyInstance, deps: AuthDeps, config: AppCo
   app.post('/api/auth/login', async (request) => {
     await limitAuth(request);
     return login(deps, request.body);
+  });
+
+  /** The client id is public by design. Null hides the button. */
+  app.get('/api/auth/google', () => ({
+    clientId: deps.google === null ? null : (config.GOOGLE_CLIENT_ID ?? null),
+  }));
+  app.post('/api/auth/google', async (request) => {
+    await limitAuth(request);
+    return googleSignIn(deps, request.body);
   });
 
   app.get('/api/me', { preHandler: app.requireUser }, (request) => {

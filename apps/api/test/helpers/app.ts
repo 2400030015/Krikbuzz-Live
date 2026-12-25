@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config/env.js';
+import type { GoogleVerifier } from '../../src/modules/auth/google.js';
 import type { LlmProvider } from '../../src/modules/ai/provider.js';
 import type { DbHandle } from '../../src/db/client.js';
 
@@ -22,6 +23,7 @@ export async function buildTestApp(
     env?: Record<string, string>;
     loggerInstance?: FastifyBaseLogger;
     llm?: LlmProvider;
+    google?: GoogleVerifier;
     setup?: (app: FastifyInstance) => void;
   } = {},
 ): Promise<FastifyInstance> {
@@ -29,6 +31,7 @@ export async function buildTestApp(
     config: testConfig(options.env),
     db,
     ...(options.llm === undefined ? {} : { llm: options.llm }),
+    ...(options.google === undefined ? {} : { google: options.google }),
     ...(options.loggerInstance === undefined
       ? { logger: false }
       : { loggerInstance: options.loggerInstance }),

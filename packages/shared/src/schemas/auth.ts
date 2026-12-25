@@ -38,6 +38,10 @@ export const LoginBodySchema = z.object({
 });
 export type LoginBody = z.infer<typeof LoginBodySchema>;
 
+/** What Google's button gives the page: a signed statement of who the user is. */
+export const GoogleBodySchema = z.object({ credential: z.string().min(1).max(4_096) });
+export const GoogleConfigSchema = z.object({ clientId: z.string().nullable() });
+
 export const UserRoleSchema = z.enum(['fan', 'admin']);
 export type UserRole = z.infer<typeof UserRoleSchema>;
 

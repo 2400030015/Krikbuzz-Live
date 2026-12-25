@@ -5,6 +5,8 @@ Checked on 25 December 2026 against every line of [the problem statement](PROBLE
 - **Tested** means an automated test or a recorded measurement covers it, and passed on that day.
 - **Live** means it is on https://krikbuzz-dundi.duckdns.org, version `6f8f685`, with two API servers on one machine.
 
+**Added later and not live yet:** the opening film, the login-first start and Google sign-in (`google.int.test.ts`, `apps/web/test/App.test.tsx`). Google sign-in is tested with a stand-in for Google's keys, **not yet with a real Google account**.
+
 Tests named below are in `apps/api/test/integration` unless another path is given. "Contract" is `apps/api/test/contract/remote.contract.test.ts`.
 
 ## Contract

@@ -74,6 +74,7 @@ Registering before reading is what closes the gap: a ball bowled during the catc
 ## Security
 
 - Passwords are hashed with argon2id. The role is read from the database on each request, never from the token or the request body.
+- Google sign-in: the server checks Google's signature, that it was issued for this site, that it is still valid and that the email is verified. An account made with a password is never joined to a Google one, because sign-up does not check who owns an address.
 - Sign up, log in, chat, Ask and alerts have rate limits. WebSocket connections are limited per address and checked for their origin.
 - SQL always uses parameters. Chat and names are shown as text, never as HTML.
 - Only Caddy is reachable from the internet. The alert address a browser sends must belong to a known push service, so it cannot be used to reach something inside our network.

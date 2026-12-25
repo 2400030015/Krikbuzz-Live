@@ -50,6 +50,12 @@ const EnvSchema = z.object({
   WS_MAX_CONN_PER_IP: z.coerce.number().int().min(1).max(100_000).default(200),
   /** Bearer token for GET /api/metrics; the endpoint is 404 when unset. */
   METRICS_TOKEN: z.string().min(16).optional(),
+  /** Google sign-in (Google Cloud, OAuth client of type "Web application"). Without it, no button. */
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .regex(/^[\w-]+\.apps\.googleusercontent\.com$/, 'must end in .apps.googleusercontent.com')
+    .or(z.literal('').transform(() => undefined))
+    .optional(),
   /** One-time admin provisioning at boot: creates a NEW admin only (plan §14). */
   ADMIN_EMAIL: z.string().optional(),
   ADMIN_PASSWORD: z.string().optional(),

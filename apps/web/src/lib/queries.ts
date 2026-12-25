@@ -2,6 +2,8 @@ import { QueryClient } from '@tanstack/react-query';
 import {
   AskResponseSchema,
   AuthResponseSchema,
+  GoogleConfigSchema,
+  MatchSnapshotSchema,
   ChatListSchema,
   ChatResponseSchema,
   LeaderboardResponseSchema,
@@ -42,6 +44,8 @@ export const queryClient = new QueryClient({
 
 const match = (id: string, suffix: string) => `/api/matches/${encodeURIComponent(id)}/${suffix}`;
 
+export const getMatch = (id: string) =>
+  api(`/api/matches/${encodeURIComponent(id)}`, MatchSnapshotSchema, { auth: false });
 export const getScorecard = (id: string) =>
   api(match(id, 'scorecard'), ScorecardSchema, { auth: false });
 export const getSummary = (id: string) =>
@@ -71,3 +75,10 @@ export const postLogin = (body: LoginBody) =>
   api('/api/auth/login', AuthResponseSchema, { method: 'POST', body, auth: false });
 export const postSignup = (body: SignupBody) =>
   api('/api/auth/signup', AuthResponseSchema, { method: 'POST', body, auth: false });
+export const getGoogleConfig = () => api('/api/auth/google', GoogleConfigSchema, { auth: false });
+export const postGoogle = (credential: string) =>
+  api('/api/auth/google', AuthResponseSchema, {
+    method: 'POST',
+    body: { credential },
+    auth: false,
+  });

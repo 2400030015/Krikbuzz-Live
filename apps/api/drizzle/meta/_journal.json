@@ -15,6 +15,13 @@
       "when": 1797845263919,
       "tag": "0001_circular_fk_and_ball_immutability",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798204839630,
+      "tag": "0002_google_sign_in",
+      "breakpoints": true
     }
   ]
 }

@@ -113,7 +113,7 @@ function Players({ board }: { board: MatchSnapshot }) {
 }
 
 /** Digits are keyed by place and value, so only the plate that changes swings. */
-function Plates({ value, out = false }: { value: string; out?: boolean }) {
+export function Plates({ value, out = false }: { value: string; out?: boolean }) {
   return Array.from(value, (digit, i) => {
     const place = value.length - i;
     return (
