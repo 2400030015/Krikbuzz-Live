@@ -11,25 +11,25 @@ Tests named below are in `apps/api/test/integration` unless another path is give
 
 ## Contract
 
-| Line                                                        | Tested | Live   | Proof                                                                                         |
-| ----------------------------------------------------------- | ------ | ------ | --------------------------------------------------------------------------------------------- |
-| `GET /api/health` → `{"status":"ok"}`                       | Done   | Done   | Contract, exact match                                                                         |
-| `POST /api/auth/signup`, `/login` → `{token, user}`, Bearer | Done   | Done   | Contract, `auth.int.test.ts`                                                                  |
-| `GET /api/matches`                                          | Done   | Done   | Contract                                                                                      |
-| `GET /api/matches/:id/balls?since=` → every ball after seq  | Done   | Done   | Contract, `matches-api.int.test.ts`                                                           |
-| `/ws?matchId=&since=`, `"type":"ball"`, increasing `"seq"`  | Done   | Done   | Contract, `ws.int.test.ts` WS-C1 to C5                                                        |
-| `POST /predictions {innings, over, bucket}`                 | Done   | Done   | `predictions.int.test.ts` PR-01. Contract, also on the live link                              |
-| `GET /leaderboard`                                          | Done   | Done   | As above                                                                                      |
-| `POST /chat {text}`                                         | Done   | Done   | `chat.int.test.ts`. Contract, also on the live link                                           |
-| `POST /ask {question}` → `{"answer"}`                       | Done   | Done   | `ask.int.test.ts`. Contract, also on the live link                                            |
-| `POST /simulate`, admin only                                | Done   | Partly | No login gives 401 and a fan 403, also live. There is no admin account on the live server yet |
+| Line                                                        | Tested | Live | Proof                                                                                                                                        |
+| ----------------------------------------------------------- | ------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/health` → `{"status":"ok"}`                       | Done   | Done | Contract, exact match                                                                                                                        |
+| `POST /api/auth/signup`, `/login` → `{token, user}`, Bearer | Done   | Done | Contract, `auth.int.test.ts`                                                                                                                 |
+| `GET /api/matches`                                          | Done   | Done | Contract                                                                                                                                     |
+| `GET /api/matches/:id/balls?since=` → every ball after seq  | Done   | Done | Contract, `matches-api.int.test.ts`                                                                                                          |
+| `/ws?matchId=&since=`, `"type":"ball"`, increasing `"seq"`  | Done   | Done | Contract, `ws.int.test.ts` WS-C1 to C5                                                                                                       |
+| `POST /predictions {innings, over, bucket}`                 | Done   | Done | `predictions.int.test.ts` PR-01. Contract, also on the live link                                                                             |
+| `GET /leaderboard`                                          | Done   | Done | As above                                                                                                                                     |
+| `POST /chat {text}`                                         | Done   | Done | `chat.int.test.ts`. Contract, also on the live link                                                                                          |
+| `POST /ask {question}` → `{"answer"}`                       | Done   | Done | `ask.int.test.ts`. Contract, also on the live link                                                                                           |
+| `POST /simulate`, admin only                                | Done   | Done | No login gives 401 and a fan 403, also live. A real admin bowled four chosen balls on the live site: each is stored, and in the admin record |
 
 ## Mandatory
 
 | Requirement                                        | Tested     | Live       | Proof                                                                                                                                                                                                       |
 | -------------------------------------------------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Demo match, a ball at least every 3 s, forever     | Done       | Done       | Contract "at least one new ball within 3 s". A new match starts by itself                                                                                                                                   |
-| **M1** Sign up, log in, roles on the server        | Done       | Partly     | SEC-01 to SEC-13. The live admin account is still to be created                                                                                                                                             |
+| **M1** Sign up, log in, roles on the server        | Done       | Done       | SEC-01 to SEC-13. Fan and admin roles both used on the live site                                                                                                                                            |
 | **M2** Stored balls with seq, correct scoreboard   | Done       | Done       | IT-19: 100 snapshots during play each equal the stored ball. Cricket rules: `packages/shared` tests                                                                                                         |
 | **M3** Every fan within 1 second                   | Done       | Done       | Live link, 50 clients, 100 balls: 5,000 of 5,000 in order, slowest 290.5 ms. See "Earlier slow runs" below                                                                                                  |
 | **M3** Replay in order before live balls           | Done       | Done       | IT-14 to IT-18, one with more than 5,000 missed balls; contract WS-C2                                                                                                                                       |
@@ -64,7 +64,7 @@ Two runs of 100 balls on the live address, on the morning of 25 December and wit
 
 ## Still open
 
-1. Create the admin account on the live server, then run the admin contract check there. The other 15 checks passed on the live link.
+1. Run the admin contract check on the live link. The other 15 checks passed there, and the same admin action was done by hand on the admin page.
 2. Try voice, installing, offline use and alerts on a real phone.
 3. See the real Gemini model choose innings highlights, once the daily quota starts again.
 4. A paid Gemini plan would close M6a fully. Until then it stays "Partly" by choice.
