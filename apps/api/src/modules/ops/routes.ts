@@ -26,6 +26,25 @@ export function registerOpsRoutes(
     return reply.type('text/plain; version=0.0.4').send(app.metrics.render());
   });
 
+  /** Shows whether the AI is really used, and why not (plan §12.6). Never contains the key. */
+  app.get('/api/admin/diagnostics', { preHandler: app.requireAdmin }, async () => {
+    const [lines, jobs] = await Promise.all([
+      pool.query<{ ai: number; fallback: number }>(
+        `SELECT count(*) FILTER (WHERE source = 'ai')::int AS ai,
+                count(*) FILTER (WHERE source = 'fallback')::int AS fallback
+           FROM ai_commentary WHERE created_at > now() - interval '30 minutes'`,
+      ),
+      pool.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM outbox_events WHERE status IN ('pending', 'leased')`,
+      ),
+    ]);
+    return {
+      ai: app.ai.diagnostics(),
+      commentaryLast30Min: lines.rows[0],
+      waitingJobs: jobs.rows[0]?.n,
+    };
+  });
+
   /** For load-test clients to estimate clock offset (plan §8.2). */
   app.get('/api/time', () => ({ serverTime: Date.now() }));
 

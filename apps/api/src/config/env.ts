@@ -54,6 +54,17 @@ const EnvSchema = z.object({
   ADMIN_EMAIL: z.string().optional(),
   ADMIN_PASSWORD: z.string().optional(),
   ADMIN_NAME: z.string().min(1).max(40).default('Admin'),
+  /** AI (plan §12). Without a key every AI feature uses its labelled fallback. */
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z
+    .string()
+    .regex(/^[a-z0-9.-]{1,64}$/)
+    .default('gemini-3.1-flash-lite'),
+  AI_DAILY_REQUEST_BUDGET: z.coerce.number().int().min(0).default(49_000),
+  AI_DAILY_TOKEN_BUDGET: z.coerce.number().int().min(0).default(15_000_000),
+  /** Every ball has a commentary line within this time; the statement allows 10 s. */
+  AI_COMMENTARY_DEADLINE_MS: z.coerce.number().int().min(2_000).max(10_000).default(8_000),
+  AI_COMMENTARY_MAX_BATCH: z.coerce.number().int().min(1).max(3).default(3),
   ALLOWED_ORIGINS: z
     .string()
     .default('')

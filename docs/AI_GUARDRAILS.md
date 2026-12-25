@@ -47,3 +47,12 @@ Measured batching (b > 1) lowers the commentary request count proportionally; to
 4. Confirm the tier. Tier 1 is the minimum for paid limits; check that the RPM and RPD shown cover ~40 RPM and ~49,000 RPD. If they don't, apply the degradation order in plan §12.7.
 
 These blockers do not affect P1–P8. P9-T01 re-checks everything and replaces the estimates with measured batch size and token usage.
+
+## AI commentary as built
+
+- The AI never writes text. The server offers the lines from `apps/api/src/modules/commentary/templates.ts` whose conditions hold for the ball, already filled from stored values. The AI returns ids, and the server checks them again before use. Anything else is replaced by the rule-based choice and labelled `fallback` ("Auto" on screen).
+- The AI is called only while at least one person is connected to the match, with one request in flight and at most 3 balls per request. Every ball has a line within 8 s of its commit, with or without the AI.
+- Limits: commentary may use half of `AI_DAILY_REQUEST_BUDGET` and `AI_DAILY_TOKEN_BUDGET`. The counters are kept in memory and restart with the server, so the spend cap in Google's console is the real protection. After 5 failures in a row the AI is paused for 30 s.
+- The Gemini call is the stateless `generateContent` API. Only match facts are sent for commentary, no user data. The key is sent in a header and is never logged.
+- `GET /api/admin/diagnostics` (admin only) shows the model, requests, failures, p95 latency, budget and the AI/fallback counts of the last 30 minutes.
+- Not measured yet: real latency, tokens per request and cost (P9-T01).

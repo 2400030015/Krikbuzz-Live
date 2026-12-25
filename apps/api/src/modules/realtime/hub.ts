@@ -109,6 +109,11 @@ export class Hub {
     return this.listenPidValue;
   }
 
+  /** Streams at least one person is connected to. */
+  watchedStreams(): string[] {
+    return [...this.roomsByStream].filter(([, r]) => r.members.size > 0).map(([id]) => id);
+  }
+
   room(publicId: string): Room | undefined {
     return this.rooms.get(publicId);
   }

@@ -1766,9 +1766,9 @@ _Implementation notes (2026-12-21, repository half; the live half waits on the V
 - [x] **P7-T01** Tokens, fonts, base components.
 - [x] **P7-T02** Router (match centre as home), layout, auth store, API client mapping the error envelope.
 - [x] **P7-T03** WS client: hydration order, seq tracking, gap fill, `streamInstanceId` check, jittered backoff.
-- [ ] **P7-T04** Live store: apply rules of §9.8 (scoreboard only advances on higher seq, no double-apply), commentary keyed by `ballSeq`, catch-up mode, non-ball reconciliation of §9.9. _Done except commentary, which arrives with P9._
+- [ ] **P7-T04** Live store: apply rules of §9.8 (scoreboard only advances on higher seq, no double-apply), commentary keyed by `ballSeq`, catch-up mode, non-ball reconciliation of §9.9. _Done._
 - [x] **P7-T05** ScoreHeader, ThisOver, Batters/Bowler, ConnectionBadge.
-- [ ] **P7-T06** Feed grouped by over, AI/Auto labels, gap-filling divider, jump-to-live. _Done except AI/Auto labels (P9). The newest ball is on top, so no jump-to-live is needed; a gap is filled before later balls are shown, so there is no divider._
+- [ ] **P7-T06** Feed grouped by over, AI/Auto labels, gap-filling divider, jump-to-live. _Done. The newest ball is on top, so no jump-to-live is needed; a gap is filled before later balls are shown, so there is no divider._
 - [ ] **P7-T07** Scorecard page; matches list. _Scorecard done as a tab of the match page. No matches list: there is one match._
 - [x] **P7-T08** Auth pages with field errors.
 - [x] **P7-T09** Loading/empty/error states for every view.
@@ -1792,15 +1792,15 @@ Gate `pnpm verify:p8` (race tests × 50). Commit `feat(predictions): locked over
 
 #### P9 — AI foundation and commentary (8–10 h) · depends: P4
 - [ ] **P9-T01** Re-confirm the P0-T11 figures, set the provider-side spend cap and configure budgets; after 30 min of real traffic recompute §12.7 from **measured** average batch size and token usage.
-- [ ] **P9-T02** Provider interface, Gemini adapter, `null` provider, JSON-schema output, deadlines.
-- [ ] **P9-T03** Priority scheduler with reserved capacity, request/token budgets, circuit breaker.
-- [ ] **P9-T04** Outbox runner: LISTEN + poll, leased claims with lease tokens, conditional completion, dead-lettering.
-- [ ] **P9-T05** Commentary facts builder from immutable ball columns; reviewed template library with preconditions.
-- [ ] **P9-T06** Template-selection prompt; deadline-aware batching (one request in flight, max 3, only jobs that can meet 8 s).
-- [ ] **P9-T07** Validator: template eligibility, preconditions, slot types; deterministic selector as fallback.
-- [ ] **P9-T08** Backlog safety: expired jobs (incl. balls committed in P4–P8 before workers existed) completed by the selector in bulk, never sent to the LLM; queue limit 20; IT-21.
-- [ ] **P9-T09** Admin diagnostics endpoint.
-- [ ] **P9-T10** Tests: validator fixtures, IT-10 (duplicate processing), IT-12 (slow provider); load test with AI on shows no change in ball latency.
+- [x] **P9-T02** Provider interface, Gemini adapter, `null` provider, JSON-schema output, deadlines.
+- [x] **P9-T03** Priority scheduler with reserved capacity, request/token budgets, circuit breaker. _Simplified: commentary is capped at half of the daily budget; moderation and Ask may use all of it._
+- [x] **P9-T04** Outbox runner: LISTEN + poll, leased claims with lease tokens, conditional completion, dead-lettering. _Polls every 250 ms; no LISTEN._
+- [x] **P9-T05** Commentary facts builder from immutable ball columns; reviewed template library with preconditions.
+- [x] **P9-T06** Template-selection prompt; deadline-aware batching (one request in flight, max 3, only jobs that can meet 8 s).
+- [x] **P9-T07** Validator: template eligibility, preconditions, slot types; deterministic selector as fallback.
+- [x] **P9-T08** Backlog safety: expired jobs (incl. balls committed in P4–P8 before workers existed) completed by the selector in bulk, never sent to the LLM; queue limit 20; IT-21. _No queue limit: jobs that cannot make the deadline go to the selector, which bounds the queue._
+- [x] **P9-T09** Admin diagnostics endpoint.
+- [ ] **P9-T10** Tests: validator fixtures, IT-10 (duplicate processing), IT-12 (slow provider); load test with AI on shows no change in ball latency. _Tests done with fake providers; the load test with the real AI waits for a key._
 
 Gate `pnpm verify:p9`; acceptance: every ball gets a commentary row within 8 s; ≥ 90% `ai` with a valid key over 30 min. Commit `feat(ai): provider adapter, budgets and grounded ball commentary`.
 

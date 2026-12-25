@@ -56,6 +56,18 @@ describe('match screen', () => {
     expect(screen.getByText('Live')).toBeInTheDocument();
   });
 
+  it('labels each commentary line honestly as AI or Auto', async () => {
+    await start();
+    act(() => {
+      socket().ready(80);
+      const line = { type: 'commentary', matchId: 'demo' };
+      socket().frame({ ...line, id: 'c:80', ballSeq: 80, text: 'Chosen by AI.', source: 'ai' });
+      socket().frame({ ...line, id: 'c:79', ballSeq: 79, text: 'By rule.', source: 'fallback' });
+    });
+    expect(await screen.findByText(/Chosen by AI\./)).toHaveTextContent('Chosen by AI. AI');
+    expect(screen.getByText(/By rule\./)).toHaveTextContent('By rule. Auto');
+  });
+
   it('offers a retry when nothing could be loaded', async () => {
     const snapshot = server.routes.get('GET /api/matches/demo');
     server.routes.delete('GET /api/matches/demo');

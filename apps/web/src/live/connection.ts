@@ -9,8 +9,10 @@ import {
 import { api, messageOf } from '../lib/api';
 import {
   applyBalls,
+  applyCommentary,
   applyEligible,
   applySnapshot,
+  firstWithoutCommentary,
   fromSnapshot,
   needsSnapshot,
   prependHistory,
@@ -48,6 +50,9 @@ const DEAD_AFTER_MS = 14_000;
 const CONNECT_TIMEOUT_MS = 6_000;
 const STABLE_MS = 30_000;
 const NOTICE_MS = 45_000;
+/** How often lines that never arrived are looked up, and how many balls back. */
+const COMMENTARY_REPAIR_MS = 10_000;
+const COMMENTARY_REPAIR_BALLS = 12;
 
 /** Plan §9.8 rule 7: exponential, capped at 15 s, with jitter so fans do not reconnect together. */
 export const backoffMs = (attempt: number, random = Math.random()): number =>
@@ -79,6 +84,7 @@ export class LiveConnection {
   private snapshotRunning = false;
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
   private watchdog: ReturnType<typeof setInterval> | undefined;
+  private repair: ReturnType<typeof setInterval> | undefined;
 
   constructor(private readonly o: Options) {}
 
@@ -87,6 +93,9 @@ export class LiveConnection {
     window.addEventListener('offline', this.onOffline);
     document.addEventListener('visibilitychange', this.onVisible);
     this.watchdog = setInterval(this.checkAlive, 2_000);
+    this.repair = setInterval(() => {
+      if (this.ws !== null) void this.repairCommentary(COMMENTARY_REPAIR_BALLS);
+    }, COMMENTARY_REPAIR_MS);
     void this.hydrate();
   }
 
@@ -96,6 +105,7 @@ export class LiveConnection {
     window.removeEventListener('offline', this.onOffline);
     document.removeEventListener('visibilitychange', this.onVisible);
     clearInterval(this.watchdog);
+    clearInterval(this.repair);
     for (const t of this.timers.values()) clearTimeout(t);
     this.timers.clear();
     this.dropSocket();
@@ -252,6 +262,7 @@ export class LiveConnection {
         });
         if (this.everLive) {
           this.refreshBoard();
+          void this.repairCommentary(GAP_PAGE);
           this.o.onReconcile();
         }
         this.everLive = true;
@@ -267,6 +278,9 @@ export class LiveConnection {
     if (this.match === null) return;
     if (ev.type === 'prediction_window') {
       this.commit(applyEligible(this.match, ev.eligible, ev.windowVersion));
+    } else if (ev.type === 'commentary') {
+      const { text, source } = ev;
+      this.commit(applyCommentary(this.match, ev.ballSeq, { text, source }));
     } else if (ev.type === 'match_status') {
       this.refreshBoard();
       if (ev.status === 'innings_complete') this.showNotice('Innings break');
@@ -275,6 +289,17 @@ export class LiveConnection {
       }
     }
     this.o.onEvent(ev);
+  }
+
+  /** Lines are sent once, so any we missed are read with their balls (§9.9). */
+  private async repairCommentary(window: number): Promise<void> {
+    if (this.match === null) return;
+    const first = firstWithoutCommentary(this.match, window);
+    if (first === null) return;
+    const balls = await this.fetchBalls(first - 1, window).catch(() => []);
+    for (const b of balls) {
+      if (b.commentary !== null) this.commit(applyCommentary(this.match, b.seq, b.commentary));
+    }
   }
 
   private showNotice(notice: string): void {

@@ -3,6 +3,7 @@ import { loadConfig } from './config/env.js';
 import { createDb } from './db/client.js';
 import { createAdmin } from './modules/auth/admin.js';
 import { purgeRateLimitEvents } from './lib/rate-limit.js';
+import { CommentaryWorker } from './modules/commentary/worker.js';
 import { Simulator } from './modules/sim/simulator.js';
 
 const config = loadConfig();
@@ -55,6 +56,22 @@ if (config.RUN_SIMULATOR) {
   }
 }
 
+const commentary = new CommentaryWorker({
+  pool: db.pool,
+  gateway: app.ai,
+  instanceId: config.INSTANCE_ID,
+  log: app.log,
+  watchedStreams: () => app.hub?.watchedStreams() ?? [],
+  publish: (publicId, ev) => app.hub?.publishEvent(publicId, ev),
+  deadlineMs: config.AI_COMMENTARY_DEADLINE_MS,
+  maxBatch: config.AI_COMMENTARY_MAX_BATCH,
+});
+commentary.start();
+app.log.info(
+  { model: config.GEMINI_API_KEY === undefined ? null : config.GEMINI_MODEL },
+  'commentary worker started',
+);
+
 const purge = setInterval(() => {
   purgeRateLimitEvents(db.pool).catch((err: unknown) => {
     app.log.warn({ err }, 'rate-limit purge failed');
@@ -66,6 +83,7 @@ async function shutdown(signal: string): Promise<void> {
   app.log.info({ signal }, 'shutting down');
   clearInterval(purge);
   await simulator?.stop();
+  await commentary.stop();
   try {
     await app.close();
     await db.close();

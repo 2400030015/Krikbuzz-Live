@@ -32,20 +32,38 @@ const BIG: Partial<Record<string, string>> = {
   four: 'border-l-turf-text',
 };
 
+/** Says honestly whether the AI chose the line or the ready-made rules did. */
+function SourceLabel({ source }: { source: 'ai' | 'fallback' }) {
+  const ai = source === 'ai';
+  return (
+    <span
+      title={ai ? 'Line chosen by AI, numbers from the match' : 'Ready-made line, no AI used'}
+      className={`inline-block rounded border px-1 align-[1px] text-xs font-semibold ${ai ? 'border-sky text-sky' : 'border-line text-muted'}`}
+    >
+      {ai ? 'AI' : 'Auto'}
+    </span>
+  );
+}
+
 function Delivery({ ball }: { ball: BallDTO }) {
   const kind = ball.wicket !== null ? 'W' : (ball.boundary ?? '');
   const big = BIG[kind];
   return (
     <li
-      className={`arrive flex items-center gap-3 border-l-4 px-3 py-2 ${big ?? 'border-l-transparent'}`}
+      className={`arrive flex items-start gap-3 border-l-4 px-3 py-2 ${big ?? 'border-l-transparent'}`}
     >
-      <span className="score w-10 shrink-0 text-lg text-muted">{ball.label}</span>
+      <span className="score w-10 shrink-0 pt-1 text-lg text-muted">{ball.label}</span>
       <BallChip ball={ball} />
       <div className="min-w-0">
         <p className={big === undefined ? '' : 'font-semibold'}>{happened(ball)}</p>
         <p className="text-sm text-muted">
           {ball.bowler.name} to {ball.batter.name}
         </p>
+        {ball.commentary !== null && (
+          <p className="mt-1">
+            {ball.commentary.text} <SourceLabel source={ball.commentary.source} />
+          </p>
+        )}
       </div>
     </li>
   );

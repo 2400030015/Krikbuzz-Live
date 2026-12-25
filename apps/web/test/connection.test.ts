@@ -150,6 +150,24 @@ describe('LiveConnection (§9.8)', () => {
     expect(view.error).toBeNull();
   });
 
+  it('adds commentary to its ball and later finds a line it never received', async () => {
+    const line = { text: 'A dot ball.', source: 'fallback' as const };
+    for (const b of view.match?.feed ?? []) b.commentary = line;
+    socket().ready(80);
+    server.lastSeq = 82;
+    socket().balls(balls[80], balls[81]);
+    socket().frame({ type: 'commentary', id: 'c:81', matchId: 'demo', ballSeq: 81, ...line });
+    await settle();
+    expect(view.match?.feed.slice(-2).map((b) => b.commentary)).toEqual([line, null]);
+    server.routes.set('GET /api/matches/demo/balls', (url) => {
+      expect(url.search).toBe('?since=81&limit=12');
+      return { status: 200, body: { balls: [{ ...balls[81], commentary: line }] } };
+    });
+    socket().frame({ type: 'pong' });
+    await settle(10_000);
+    expect(view.match?.feed.at(-1)?.commentary).toEqual(line);
+  });
+
   it('ignores frames it does not understand', async () => {
     socket().ready(80);
     socket().frame({ type: 'from-the-future' });

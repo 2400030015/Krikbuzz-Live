@@ -18,7 +18,11 @@ export interface MatchState {
   eligible: EligibleWindow | null;
   /** Ball seq that `eligible` describes; older information never replaces newer. */
   eligibleAt: number;
+  /** Commentary that arrived before its ball, by seq. */
+  early: ReadonlyMap<number, Commentary>;
 }
+
+export type Commentary = NonNullable<BallDTO['commentary']>;
 
 /** Balls kept in memory: about eight matches of scrolling back, or a long time offline. */
 const FEED_LIMIT = 2000;
@@ -29,6 +33,7 @@ export const fromSnapshot = (snap: MatchSnapshot): MatchState => ({
   feedSeq: snap.asOfSeq,
   eligible: snap.eligible,
   eligibleAt: snap.asOfSeq,
+  early: new Map(),
 });
 
 const numeric = (s: string | null) => (s === null ? null : Number(s));
@@ -120,7 +125,8 @@ export function applyBalls(
       if (held.at(-1)?.seq !== ball.seq) held.push(ball);
       continue;
     }
-    applied.push(ball);
+    const line = ball.commentary ?? state.early.get(ball.seq) ?? null;
+    applied.push(line === ball.commentary ? ball : { ...ball, commentary: line });
     feedSeq = ball.seq;
     board = advanceBoard(board, ball);
   }
@@ -166,4 +172,20 @@ export function thisOver(feed: BallDTO[]): BallDTO[] {
     i--;
   }
   return feed.slice(i);
+}
+
+/** Adds a commentary line to its ball, or keeps it until the ball arrives. */
+export function applyCommentary(state: MatchState, seq: number, line: Commentary): MatchState {
+  if (seq > state.feedSeq) {
+    const early = new Map([...state.early].filter(([s]) => s > state.feedSeq));
+    return { ...state, early: early.set(seq, line) };
+  }
+  const feed = state.feed.map((b) => (b.seq === seq ? { ...b, commentary: line } : b));
+  return { ...state, feed };
+}
+
+/** The oldest of the last `window` balls still without a line; null when none is missing. */
+export function firstWithoutCommentary(state: MatchState, window: number): number | null {
+  const from = state.feedSeq - window;
+  return state.feed.find((b) => b.seq > from && b.commentary === null)?.seq ?? null;
 }

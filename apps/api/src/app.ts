@@ -12,6 +12,8 @@ import { resolveJwtSecret, type AppConfig } from './config/env.js';
 import type { DbHandle } from './db/client.js';
 import { HttpError } from './lib/errors.js';
 import { Metrics } from './lib/metrics.js';
+import { AiGateway } from './modules/ai/gateway.js';
+import { geminiProvider, nullProvider, type LlmProvider } from './modules/ai/provider.js';
 import { createJwtService } from './modules/auth/jwt.js';
 import { registerAuth } from './modules/auth/routes.js';
 import { registerMatchRoutes } from './modules/matches/routes.js';
@@ -24,6 +26,7 @@ declare module 'fastify' {
     /** The WebSocket hub; null when the app runs without a database. */
     hub: Hub | null;
     metrics: Metrics;
+    ai: AiGateway;
   }
 }
 
@@ -40,6 +43,9 @@ export const LOG_REDACT_PATHS = [
   '*.password_hash',
   '*.p256dh',
   '*.auth',
+  'GEMINI_API_KEY',
+  '*.GEMINI_API_KEY',
+  '*.apiKey',
 ];
 
 export interface BuildAppOptions {
@@ -50,6 +56,8 @@ export interface BuildAppOptions {
   loggerInstance?: FastifyBaseLogger;
   /** Database; without it only the health endpoint is served. */
   db?: DbHandle;
+  /** The AI provider (default: Gemini when a key is configured); tests pass fakes. */
+  llm?: LlmProvider;
   /** WebSocket hub tuning and test hooks; `false` disables the hub. */
   realtime?:
     | false
@@ -80,6 +88,7 @@ export function buildApp({
   loggerInstance,
   db,
   realtime,
+  llm,
 }: BuildAppOptions): FastifyInstance {
   const loggerOptions: Pick<FastifyServerOptions, 'logger' | 'loggerInstance'> =
     loggerInstance !== undefined
@@ -100,6 +109,18 @@ export function buildApp({
 
   const metrics = new Metrics();
   app.decorate('metrics', metrics);
+  app.decorate(
+    'ai',
+    new AiGateway({
+      provider:
+        llm ??
+        (config.GEMINI_API_KEY === undefined
+          ? nullProvider
+          : geminiProvider({ apiKey: config.GEMINI_API_KEY, model: config.GEMINI_MODEL })),
+      dailyRequests: config.AI_DAILY_REQUEST_BUDGET,
+      dailyTokens: config.AI_DAILY_TOKEN_BUDGET,
+    }),
+  );
   let hub: Hub | null = null;
   if (db !== undefined && config.DATABASE_URL !== undefined && realtime !== false) {
     hub = new Hub({

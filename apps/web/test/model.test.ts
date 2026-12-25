@@ -3,8 +3,10 @@ import type { BallDTO, MatchSnapshot } from '@krikbuzz/shared';
 import {
   advanceBoard,
   applyBalls,
+  applyCommentary,
   applyEligible,
   applySnapshot,
+  firstWithoutCommentary,
   fromSnapshot,
   prependHistory,
   thisOver,
@@ -113,5 +115,27 @@ describe('snapshots and history', () => {
     const newer = applyEligible(fromSnapshot(snap(20)), w, 25);
     expect(applyEligible(newer, null, 24).eligible).toEqual(w);
     expect(applyEligible(newer, null, 26).eligible).toBeNull();
+  });
+});
+
+describe('commentary', () => {
+  const line = { text: 'Four!', source: 'ai' as const };
+
+  it('joins its ball whether it comes after or before it', () => {
+    const { state } = applyBalls(fromSnapshot(snap(20)), balls.slice(20, 22));
+    const after = applyCommentary(state, 21, line);
+    expect(after.feed.map((b) => b.commentary)).toEqual([line, null]);
+    const before = applyCommentary(after, 23, line);
+    expect(before.feed).toHaveLength(2);
+    const joined = applyBalls(before, balls.slice(22, 23)).state;
+    expect(joined.feed.at(-1)).toMatchObject({ seq: 23, commentary: line });
+    expect(joined.board.score).toEqual(snap(23).score);
+  });
+
+  it('knows which recent ball still has no line', () => {
+    const { state } = applyBalls(fromSnapshot(snap(20)), balls.slice(20, 30));
+    expect(firstWithoutCommentary(state, 4)).toBe(27);
+    const done = [27, 28, 29, 30].reduce((s, n) => applyCommentary(s, n, line), state);
+    expect(firstWithoutCommentary(done, 4)).toBeNull();
   });
 });
