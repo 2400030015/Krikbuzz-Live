@@ -253,7 +253,7 @@ An id we did not offer is thrown away. The worst a trick question can get is a t
 
 ---
 
-## 🧑‍⚖️ The third umpire: you ask, we answer
+## 🙋 The third umpire: you ask, we answer
 
 Think of your own answer first. Then open ours.
 
@@ -360,7 +360,7 @@ We would rather tell you than have you find out.
 
 ---
 
-## 🏟️ Net practice: run it yourself
+## 🥅 Net practice: run it yourself
 
 You need Node.js 22.12 or newer, pnpm 10 and Docker. No AI key is needed.
 
