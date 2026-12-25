@@ -1,1 +1,120 @@
 @import 'tailwindcss';
+
+:root {
+  --bg: #0d1014;
+  --surface: #151a21;
+  --surface-2: #1d242d;
+  --line: #2a323c;
+  --text: #f3f1ec;
+  --text-muted: #9aa3ae;
+  --ball-red: #e03a3e;
+  --red-text: #ff7a7d;
+  --turf: #2fa36b;
+  --turf-text: #4cc488;
+  --gold: #f4b740;
+  --gold-text: #f4b740;
+  --sky: #5aa9e6;
+  --warn: #e8913a;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --surface-2: #efebe3;
+    --line: #ddd7cc;
+    --text: #14181d;
+    --text-muted: #57606b;
+    --ball-red: #c8282d;
+    --red-text: #b3191e;
+    --turf: #1e7f50;
+    --turf-text: #17683f;
+    --gold: #f0b43a;
+    --gold-text: #7f5c00;
+    --sky: #1f6099;
+    --warn: #95500f;
+    color-scheme: light;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-ball-red: var(--ball-red);
+  --color-red-text: var(--red-text);
+  --color-turf: var(--turf);
+  --color-turf-text: var(--turf-text);
+  --color-gold: var(--gold);
+  --color-gold-text: var(--gold-text);
+  --color-sky: var(--sky);
+  --color-warn: var(--warn);
+  --font-sans: 'Source Sans 3', system-ui, sans-serif;
+  --font-score: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --radius-card: 10px;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  :focus-visible {
+    outline: 3px solid var(--sky);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role='tab'] {
+    cursor: pointer;
+  }
+}
+
+@utility card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+@utility score {
+  font-family: var(--font-score);
+  font-variant-numeric: tabular-nums;
+}
+@utility btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  padding: 0 16px;
+  font-weight: 600;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.arrive {
+  animation: arrive 200ms ease-out;
+}
+@keyframes loading {
+  50% {
+    opacity: 0.45;
+  }
+}
+.skeleton {
+  border-radius: 6px;
+  background: var(--surface-2);
+  animation: loading 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrive,
+  .skeleton {
+    animation: none;
+  }
+}

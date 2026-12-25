@@ -1,0 +1,168 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { App } from '../src/App';
+import { queryClient } from '../src/lib/queries';
+import { useAuth } from '../src/stores/auth';
+import { FakeServer, failure, socket } from './support/server';
+import { innings } from './support/sim';
+
+const { balls, snaps } = innings(7);
+const user = {
+  id: '01a2ac17-a8eb-75fe-91e2-a9802c8f9fe8',
+  email: 'fan@example.com',
+  name: 'Asha',
+  role: 'fan' as const,
+  createdAt: '2026-12-25T09:00:00.000Z',
+};
+let server: FakeServer;
+
+const start = async (path = '/') => {
+  window.history.pushState({}, '', path);
+  render(<App />);
+  if (path === '/') await screen.findByText('Partnership');
+};
+const wait = (ms: number) =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
+
+beforeEach(() => {
+  server = new FakeServer(balls, snaps);
+  server.lastSeq = 80;
+  server.install();
+  queryClient.clear();
+  useAuth.getState().signOut();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('match screen', () => {
+  it('shows the score, both batters and each new ball', async () => {
+    await start();
+    const board = screen.getByRole('region', { name: /monsoon kings v coastal chargers/i });
+    const s = snaps[80];
+    expect(board).toHaveTextContent(
+      `${String(s?.score.runs)}/${String(s?.score.wickets)}${String(s?.score.overs)} overs`,
+    );
+    for (const b of s?.batters ?? []) expect(within(board).getByText(b.name)).toBeInTheDocument();
+    act(() => {
+      socket().ready(80);
+      socket().balls(balls[80], balls[81]);
+    });
+    await wait(60);
+    expect(board).toHaveTextContent(`${String(snaps[82]?.score.overs)} overs`);
+    expect(screen.getByText('Live')).toBeInTheDocument();
+  });
+
+  it('offers a retry when nothing could be loaded', async () => {
+    const snapshot = server.routes.get('GET /api/matches/demo');
+    server.routes.delete('GET /api/matches/demo');
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('The match did not load');
+    if (snapshot !== undefined) server.routes.set('GET /api/matches/demo', snapshot);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Partnership')).toBeInTheDocument();
+  });
+
+  it('scorecard error can be retried and the empty leaderboard says what to do', async () => {
+    server.routes.set('GET /api/matches/demo/scorecard', () => failure(400, 'BAD', 'Broken'));
+    await start();
+    await userEvent.click(screen.getByRole('tab', { name: 'Scorecard' }));
+    expect(await screen.findByText('The scorecard did not load')).toBeInTheDocument();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(await screen.findByText('No points in this match yet')).toBeInTheDocument();
+  });
+
+  it('loads earlier balls on request', async () => {
+    await start();
+    await userEvent.click(await screen.findByRole('button', { name: 'Show earlier balls' }));
+    expect(await screen.findByText('That is every ball so far.')).toBeInTheDocument();
+    expect(server.calls).toContain('GET /api/matches/demo/balls?since=0&limit=20');
+  });
+});
+
+describe('predictions', () => {
+  it('asks visitors to sign up and keeps the buttons off', async () => {
+    await start();
+    expect(screen.getByRole('button', { name: '6-10' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/signup');
+  });
+
+  it('sends the zero-based over shown as "over 2", then locks the choice', async () => {
+    useAuth.getState().signIn({ token: 't', user });
+    server.routes.set('POST /api/matches/demo/predictions', () => ({
+      status: 201,
+      body: {
+        prediction: {
+          id: 'p1',
+          matchId: 'demo',
+          cycle: 1,
+          innings: 1,
+          over: 1,
+          bucket: '6-10',
+          status: 'pending',
+          createdAt: '2026-12-25T10:00:00.000Z',
+        },
+      },
+    }));
+    await start();
+    expect(screen.getByRole('heading', { name: 'How many runs in over 2?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '6-10' }));
+    expect(server.bodies).toEqual([{ innings: 1, over: 1, bucket: '6-10', cycle: 1 }]);
+    expect(screen.getByRole('button', { name: '6-10' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '0-5' })).toBeDisabled();
+  });
+
+  it('explains a pick that came too late, and an ended session', async () => {
+    useAuth.getState().signIn({ token: 't', user });
+    const path = 'POST /api/matches/demo/predictions';
+    server.routes.set(path, () => failure(409, 'OVER_LOCKED', 'locked'));
+    await start();
+    await userEvent.click(screen.getByRole('button', { name: '11+' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('That over has started');
+    server.routes.set(path, () => failure(401, 'UNAUTHORIZED', 'expired'));
+    await userEvent.click(screen.getByRole('button', { name: '11+' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Log in again');
+    expect(useAuth.getState().user).toBeNull();
+  });
+});
+
+describe('sign up and log in', () => {
+  it('points at the first wrong field without calling the server', async () => {
+    await start('/signup');
+    await userEvent.type(screen.getByLabelText('Name'), 'Asha');
+    await userEvent.type(screen.getByLabelText('Email'), 'nope');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+    expect(screen.getByLabelText('Email')).toHaveFocus();
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription(/name@example.com/);
+    expect(screen.getByLabelText('Password')).toBeInvalid();
+    expect(server.bodies).toEqual([]);
+  });
+
+  it('signs in and returns to the match', async () => {
+    server.routes.set('POST /api/auth/login', () => ({ status: 200, body: { token: 't', user } }));
+    await start('/login');
+    await userEvent.type(screen.getByLabelText('Email'), 'fan@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'test-only-password{Enter}');
+    expect(await screen.findByText('Partnership')).toBeInTheDocument();
+    expect(screen.getByText('Asha')).toBeInTheDocument();
+  });
+
+  it('shows a wrong password and a taken email in plain words', async () => {
+    server.routes.set('POST /api/auth/login', () =>
+      failure(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect'),
+    );
+    await start('/login');
+    await userEvent.type(screen.getByLabelText('Email'), 'fan@example.com');
+    await userEvent.type(screen.getByLabelText('Password'), 'wrong{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Email or password is incorrect');
+  });
+
+  it('an unknown address says so', async () => {
+    await start('/nope');
+    expect(screen.getByRole('link', { name: 'Go to the live match' })).toBeInTheDocument();
+  });
+});

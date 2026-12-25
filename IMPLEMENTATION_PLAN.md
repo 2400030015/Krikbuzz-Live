@@ -1763,16 +1763,16 @@ Gate: live URL passes the P6 contract subset + load acceptance (§16.4, without 
 _Implementation notes (2026-12-21, repository half; the live half waits on the VM and domain):_ `apps/api/Dockerfile` is multi-stage on `node:22-bookworm-slim`: `pnpm fetch`, then build (shared, web, api), then `pnpm deploy --prod --legacy`. The runtime runs as the non-root `node` user, has no dev dependencies, includes the migrations, serves the web build from `/app/public` (`PUBLIC_DIR`; hashed assets immutable, `index.html` no-cache, SPA fallback only for HTML GETs outside `/api` and `/ws`), and uses `HEALTHCHECK node dist/healthcheck.js` (liveness only). Image size 398 MB. `infra/docker-compose.yml` follows §18.2. The migrate service also runs the idempotent seed. There is a fixed `edge` subnet (172.28.0.0/24) so `TRUST_PROXY` trusts only Caddy, json-file log rotation (10 MB × 5), and `ENV_FILE` overrides the env file path. `infra/Caddyfile` adds HSTS, `nosniff` and a referrer policy. `infra/env.production.example` uses the implemented names (`SIM_TICK_MS`, not §18.3's `SIM_INTERVAL_MS`); `DB_POOL_MAX` and `RUN_WORKERS` are not implemented yet. `infra/deploy.sh` switches `API_IMAGE`, records the previous image, and runs `up --wait`; `--rollback` restores the previous image. The `ci.yml` job `image` pushes `ghcr.io/<owner>/krikbuzz-api:<sha>` from `main`. `deploy.yml` (manual) runs SSH → `deploy.sh` → `pnpm test:contract` → rollback on failure; it is written but has not run, because there is no remote or VM yet (P6-T08 stays open). Remote contract tests (`apps/api/test/contract`, `BASE_URL=… pnpm test:contract`) use only HTTP and WebSocket; the admin simulate check is opt-in. Shutdown closes sockets with 1012. Runbook: `docs/DEPLOYMENT.md`. **Verified locally on the production stack** (Docker Desktop, Caddy on :8088): 11/11 contract tests including admin simulate; fan-out 50 clients × 100 balls at 2.5 s through Caddy, 5,000/5,000, 0 missing, duplicate or out-of-order, commit→receive p50 10 / p95 13 / p99 31 / max 33 ms; `deploy.sh` deploy and rollback with seqs contiguous and a connected client closed with 1012. **Known gap:** each single-instance redeploy paused the feed for 4.3 s and 5.2 s (over the 3 s target); G1's second instance removes this.
 
 #### P7 — Frontend match centre (9–11 h) · depends: P2, P5
-- [ ] **P7-T01** Tokens, fonts, base components.
-- [ ] **P7-T02** Router (match centre as home), layout, auth store, API client mapping the error envelope.
-- [ ] **P7-T03** WS client: hydration order, seq tracking, gap fill, `streamInstanceId` check, jittered backoff.
-- [ ] **P7-T04** Live store: apply rules of §9.8 (scoreboard only advances on higher seq, no double-apply), commentary keyed by `ballSeq`, catch-up mode, non-ball reconciliation of §9.9.
-- [ ] **P7-T05** ScoreHeader, ThisOver, Batters/Bowler, ConnectionBadge.
-- [ ] **P7-T06** Feed grouped by over, AI/Auto labels, gap-filling divider, jump-to-live.
-- [ ] **P7-T07** Scorecard page; matches list.
-- [ ] **P7-T08** Auth pages with field errors.
-- [ ] **P7-T09** Loading/empty/error states for every view.
-- [ ] **P7-T10** Responsive layouts (mobile tabs, tablet drawer, desktop columns).
+- [x] **P7-T01** Tokens, fonts, base components.
+- [x] **P7-T02** Router (match centre as home), layout, auth store, API client mapping the error envelope.
+- [x] **P7-T03** WS client: hydration order, seq tracking, gap fill, `streamInstanceId` check, jittered backoff.
+- [ ] **P7-T04** Live store: apply rules of §9.8 (scoreboard only advances on higher seq, no double-apply), commentary keyed by `ballSeq`, catch-up mode, non-ball reconciliation of §9.9. _Done except commentary, which arrives with P9._
+- [x] **P7-T05** ScoreHeader, ThisOver, Batters/Bowler, ConnectionBadge.
+- [ ] **P7-T06** Feed grouped by over, AI/Auto labels, gap-filling divider, jump-to-live. _Done except AI/Auto labels (P9). The newest ball is on top, so no jump-to-live is needed; a gap is filled before later balls are shown, so there is no divider._
+- [ ] **P7-T07** Scorecard page; matches list. _Scorecard done as a tab of the match page. No matches list: there is one match._
+- [x] **P7-T08** Auth pages with field errors.
+- [x] **P7-T09** Loading/empty/error states for every view.
+- [x] **P7-T10** Responsive layouts (mobile tabs, tablet drawer, desktop columns). _Two columns from 1024 px; a third is added with chat (P10)._
 - [ ] **P7-T11** Playwright setup; E2E-01, E2E-02, E2E-12, E2E-13; IT-20 (commentary part).
 
 Gate `pnpm verify:p7`. Commit `feat(web): live match centre with accurate hydration and reconnect`.
@@ -1785,7 +1785,7 @@ Gate `pnpm verify:p7`. Commit `feat(web): live match centre with accurate hydrat
 - [x] **P8-T05** Leaderboard queries, tie-breaks, `me`, cycle parameter.
 - [x] **P8-T06** `prediction_window` (with `windowVersion`, `eligible`) and `leaderboard` frames (with `leaderboardVersion`). ETag revalidation was left out: clients re-read over HTTP.
 - [x] **P8-T07** `GET /predictions/me`.
-- [ ] **P8-T08** PredictPanel states (eligible over, locked, settled, stale cycle), leaderboard UI, reconciliation after reconnect (§9.9).
+- [x] **P8-T08** PredictPanel states (eligible over, locked, settled, stale cycle), leaderboard UI, reconciliation after reconnect (§9.9).
 - [ ] **P8-T09** Tests PR-01…PR-17, IT-09, IT-10 (settlement), IT-20 (prediction/leaderboard part), E2E-03.
 
 Gate `pnpm verify:p8` (race tests × 50). Commit `feat(predictions): locked over predictions and live leaderboard`.

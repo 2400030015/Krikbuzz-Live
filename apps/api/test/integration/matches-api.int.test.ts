@@ -4,7 +4,9 @@ import {
   AuthResponseSchema,
   BallDTOSchema,
   ErrorEnvelopeSchema,
+  MatchSnapshotSchema,
   MatchesResponseSchema,
+  ScorecardSchema,
   SimulateResponseSchema,
   type BallDTO,
 } from '@krikbuzz/shared';
@@ -180,6 +182,7 @@ describe('GET /api/matches/:id and /scorecard', () => {
     const snap = (await get(`/api/matches/${s.publicId}`)).json<
       Record<string, unknown> & { asOfSeq: number; score: { runs: number } }
     >();
+    MatchSnapshotSchema.parse(snap);
     expect(snap).toMatchObject({ id: s.publicId, asOfSeq: 30, lastSeq: 30, innings: 1 });
     expect(typeof snap.streamInstanceId).toBe('string');
     const last = (await get(`/api/matches/${s.publicId}/balls?since=29`)).json<{
@@ -193,6 +196,7 @@ describe('GET /api/matches/:id and /scorecard', () => {
         batting: { runs: number }[];
       }[];
     }>();
+    ScorecardSchema.parse(card);
     const i1 = card.innings[0];
     if (i1 === undefined) throw new Error('no innings');
     expect(i1.score.runs).toBe(snap.score.runs);

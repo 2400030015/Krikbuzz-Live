@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EligibleWindowSchema } from './prediction.js';
 
 /** Score block shared by GET /api/matches, snapshots and BallDTO (plan §8.5, §8.6). */
 export const ScoreSchema = z.object({
@@ -67,6 +68,94 @@ export const MatchSummarySchema = z.object({
 });
 export type MatchSummary = z.infer<typeof MatchSummarySchema>;
 export const MatchesResponseSchema = z.object({ matches: z.array(MatchSummarySchema) });
+
+/** GET /api/matches/:id/balls, with or without `limit`. */
+export const BallsResponseSchema = z.object({ balls: z.array(BallDTOSchema) });
+
+const StatusSchema = z.enum(['live', 'completed']);
+
+export const BatterViewSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  position: z.number().int(),
+  runs: z.number().int(),
+  balls: z.number().int(),
+  fours: z.number().int(),
+  sixes: z.number().int(),
+  strikeRate: z.number().nullable(),
+  out: z.boolean(),
+  dismissal: z.object({ kind: z.string().nullable(), bowler: z.string().nullable() }).nullable(),
+});
+export type BatterView = z.infer<typeof BatterViewSchema>;
+
+export const BowlerViewSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  overs: z.string(),
+  legalBalls: z.number().int(),
+  maidens: z.number().int(),
+  runs: z.number().int(),
+  wickets: z.number().int(),
+  economy: z.number().nullable(),
+  wides: z.number().int(),
+  noBalls: z.number().int(),
+});
+export type BowlerView = z.infer<typeof BowlerViewSchema>;
+
+/** GET /api/matches/:id — everything on the scoreboard at one instant, `asOfSeq` (§9.8). */
+export const MatchSnapshotSchema = MatchSummarySchema.extend({
+  asOfSeq: z.number().int().nonnegative(),
+  streamInstanceId: z.string(),
+  result: z.string().nullable(),
+  tossWinnerId: z.string(),
+  battingFirstId: z.string(),
+  inningsList: z.array(
+    z.object({
+      innings: z.union([z.literal(1), z.literal(2)]),
+      team: TeamRefSchema,
+      status: StatusSchema,
+      endReason: z.string().nullable(),
+      score: ScoreSchema,
+    }),
+  ),
+  batters: z.array(BatterViewSchema.extend({ onStrike: z.boolean() })),
+  bowler: BowlerViewSchema.nullable(),
+  thisOver: z.object({
+    over: z.number().int(),
+    balls: z.array(z.object({ seq: z.number().int(), outcome: z.string() })),
+  }),
+  partnership: z.object({ runs: z.number().int(), balls: z.number().int() }),
+  eligible: EligibleWindowSchema.nullable(),
+});
+export type MatchSnapshot = z.infer<typeof MatchSnapshotSchema>;
+
+/** GET /api/matches/:id/scorecard */
+export const ScorecardSchema = z.object({
+  id: z.string(),
+  cycle: z.number().int(),
+  status: StatusSchema,
+  result: z.string().nullable(),
+  innings: z.array(
+    z.object({
+      innings: z.union([z.literal(1), z.literal(2)]),
+      battingTeam: TeamRefSchema,
+      bowlingTeam: TeamRefSchema,
+      status: StatusSchema,
+      endReason: z.string().nullable(),
+      score: ScoreSchema,
+      extras: z.object({
+        wides: z.number().int(),
+        noBalls: z.number().int(),
+        byes: z.number().int(),
+        legByes: z.number().int(),
+        total: z.number().int(),
+      }),
+      batting: z.array(BatterViewSchema),
+      bowling: z.array(BowlerViewSchema),
+    }),
+  ),
+});
+export type Scorecard = z.infer<typeof ScorecardSchema>;
 
 /** I-09: optional admin controls. */
 export const SIMULATE_OUTCOMES = [
