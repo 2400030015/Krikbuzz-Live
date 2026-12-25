@@ -273,40 +273,33 @@ describe('locking races (§10.3)', () => {
   it('PR-08: a prediction waiting on the ball that starts a new match gets a clean 409', async () => {
     const s = await newStream();
     while (!(await ball(s, 'W')).inningsEnded);
-    const before = (await mine(s)).eligible as EligibleWindow;
-    expect(before).toMatchObject({ innings: 2, over: 0 });
+    for (let k = 0; k < 9; k++) await ball(s, 'W'); // the next wicket ends the match
+    const open = (await mine(s)).eligible as EligibleWindow;
+    expect(open).toMatchObject({ cycle: 1, innings: 2 });
     const [user] = await insertUsers(1);
 
-    // Hold the stream lock as a delivery would, let the prediction queue behind it, then
-    // roll the cycle over before releasing the lock.
+    // Hold the stream lock so the last ball queues first and the prediction right behind it.
+    const pause = () => new Promise((r) => setTimeout(r, 150));
     const c = await h.pool.connect();
     try {
       await c.query('BEGIN');
       await c.query('SELECT 1 FROM match_streams WHERE id = $1 FOR UPDATE', [s.streamId]);
+      const lastBall = ball(s, 'W');
+      await pause();
       const waiting = attempt(
         submitPrediction(h.pool, s.publicId, user as string, {
-          innings: 2,
-          over: 0,
+          innings: open.innings,
+          over: open.over,
           bucket: '0-5',
           cycle: 1,
         }),
       );
-      const other = await newStream(); // a complete match row to roll over to
-      const next = randomUUID();
-      await c.query(
-        `INSERT INTO matches (id, stream_id, cycle_no, team_a_id, team_b_id, batting_first_id, toss_winner_id, seed)
-         SELECT $1, $2, 2, team_a_id, team_b_id, batting_first_id, toss_winner_id, seed
-           FROM matches WHERE stream_id = $3`,
-        [next, s.streamId, other.streamId],
-      );
-      await c.query('UPDATE match_streams SET current_match_id = $2 WHERE id = $1', [
-        s.streamId,
-        next,
-      ]);
-      await new Promise((r) => setTimeout(r, 150));
+      await pause();
       await c.query('COMMIT');
+      expect((await lastBall).matchEnded).toBe(true);
       expect(await waiting).toBe('STALE_CYCLE');
     } finally {
+      await c.query('ROLLBACK'); // a no-op after COMMIT; keeps a failure here out of other tests
       c.release();
     }
     expect(await stored(s)).toBe(0);
