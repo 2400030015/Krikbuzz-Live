@@ -65,6 +65,29 @@ describe('opening the site', () => {
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 
+  it('makes a fresh fan account for a demo user in one tap', async () => {
+    server.routes.set('POST /api/auth/signup', () => ({ status: 200, body: { token: 't', user } }));
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Demo user' }));
+    expect(await screen.findByText('Partnership')).toBeInTheDocument();
+    expect(useAuth.getState().user?.role).toBe('fan');
+    expect(JSON.stringify(server.bodies)).toMatch(/"email":"demo-[^"]+@krikbuzz\.example"/);
+  });
+
+  it('opens the demo admin without an account, and never touches the real match', async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByRole('link', { name: 'Demo admin' }));
+    expect(await screen.findByText(/practice match/i)).toBeInTheDocument();
+    const score = () => Number(/(\d+)\/\d+/.exec(document.body.textContent)?.[1]);
+    const before = score();
+    await userEvent.click(screen.getByRole('button', { name: 'Six' }));
+    expect(await screen.findByText(/bowled: Six/)).toBeInTheDocument();
+    expect(score()).toBe(before + 6);
+    expect(server.calls.join()).not.toContain('simulate');
+    expect(server.calls.join()).not.toContain('/api/admin');
+    expect(useAuth.getState().user).toBeNull();
+  });
+
   it('opens the match at once for a signed-in fan', async () => {
     useAuth.getState().signIn({ token: 't', user });
     render(<App />);

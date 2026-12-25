@@ -7,6 +7,7 @@ import { loadSaved } from './live/saved';
 import { useAuth } from './stores/auth';
 import { AdminPage } from './pages/AdminPage';
 import { AuthPage } from './pages/AuthPage';
+import { DemoAdminPage } from './pages/DemoAdminPage';
 import { MatchPage } from './pages/MatchPage';
 
 function NotFound() {
@@ -35,6 +36,7 @@ export function AppRoutes() {
       <Route path="/login" element={<AuthPage key="login" mode="login" />} />
       <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
       <Route path="/admin" element={<AdminPage />} />
+      <Route path="/demo/admin" element={<DemoAdminPage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

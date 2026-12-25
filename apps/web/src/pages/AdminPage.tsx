@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import type { SimulateBody } from '@krikbuzz/shared';
+import type { BallDTO, SimulateBody } from '@krikbuzz/shared';
 import { BallChip } from '../components/BallChip';
 import { Header } from '../components/Header';
 import { Scoreboard } from '../components/Scoreboard';
@@ -29,9 +29,12 @@ const Refused = ({ title, children }: { title: string; children: string }) => (
   <main className="mx-auto max-w-md p-6 pt-16 text-center">
     <h1 className="score text-4xl font-semibold">{title}</h1>
     <p className="mt-2 text-muted">{children}</p>
-    <div className="mt-6 flex justify-center gap-2">
+    <div className="mt-6 flex flex-wrap justify-center gap-2">
       <Link to="/login" className="btn btn-main">
         Log in
+      </Link>
+      <Link to="/demo/admin" className="btn text-sky">
+        Try the demo admin
       </Link>
       <Link to="/" className="btn text-sky">
         Go to the match
@@ -47,8 +50,14 @@ const Row = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-function Bowl() {
-  const bowl = useMutation({ mutationFn: (body: SimulateBody) => postSimulate(MATCH_ID, body) });
+export function Bowl({
+  note,
+  onBowl,
+}: {
+  note: string;
+  onBowl: (body: SimulateBody) => Promise<{ balls: BallDTO[] }>;
+}) {
+  const bowl = useMutation({ mutationFn: onBowl, networkMode: 'always' });
   const last = bowl.data?.balls.at(-1);
   const button =
     'btn border-2 border-line bg-surface-2 px-2 enabled:hover:border-gold disabled:opacity-60';
@@ -57,7 +66,7 @@ function Bowl() {
       <h2 id="bowl" className="text-lg font-semibold">
         Bowl a ball
       </h2>
-      <p className="text-muted">It is stored and sent to every fan at once, like any other ball.</p>
+      <p className="text-muted">{note}</p>
       <button
         type="button"
         disabled={bowl.isPending}
@@ -176,7 +185,10 @@ function Tools() {
             )}
           </div>
           <div className="space-y-3">
-            <Bowl />
+            <Bowl
+              note="It is stored and sent to every fan at once, like any other ball."
+              onBowl={(body) => postSimulate(MATCH_ID, body)}
+            />
             <Status />
           </div>
         </div>

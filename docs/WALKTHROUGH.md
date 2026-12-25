@@ -7,8 +7,9 @@
 3. **Sign up and pick a range for the next over.** Try to pick again: not possible. When the over ends, the points and the leaderboard appear by themselves.
 4. **Chat from two windows.** Both see it at once. Send an abusive word: refused. Send six quickly: a countdown.
 5. **Ask the match** "who is the top scorer?", by typing or by voice, then "who will win?". The second one is refused.
-6. **Log in as admin** and open Admin. Choose "Six": it is on the other phone at once. Open `/admin` as a fan: refused.
-7. **Turn on wicket alerts**, close the tab and wait for a wicket.
+6. **No admin login at hand?** "Demo admin" on the login page shows the same controls on a practice match.
+7. **Log in as admin** and open Admin. Choose "Six": it is on the other phone at once. Open `/admin` as a fan: refused.
+8. **Turn on wicket alerts**, close the tab and wait for a wicket.
 
 If an answer says "Auto", say why: the AI is on a free plan with a small daily quota, and the site is built to stay correct without it.
 

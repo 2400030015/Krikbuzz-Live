@@ -39,6 +39,16 @@ export function validate(mode: 'login' | 'signup', v: Values): Errors {
   return errors;
 }
 
+/** A new fan account for each visitor, so demo users never share predictions or chat limits. */
+const signUpDemo = () => {
+  const id = crypto.randomUUID();
+  return postSignup({
+    name: `Demo fan ${id.slice(0, 4).toUpperCase()}`,
+    email: `demo-${id}@krikbuzz.example`,
+    password: `${crypto.randomUUID()}${crypto.randomUUID()}`,
+  });
+};
+
 export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const signup = mode === 'signup';
   const user = useAuth((s) => s.user);
@@ -51,6 +61,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
     await navigate('/', { replace: true });
   };
   const google = useMutation({ mutationFn: postGoogle, onSuccess: enter });
+  const demo = useMutation({ mutationFn: signUpDemo, onSuccess: enter });
   const send = useMutation({
     mutationFn: (v: Values) => (signup ? postSignup(v) : postLogin(v)),
     onSuccess: enter,
@@ -183,15 +194,43 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
             {signup ? 'Log in' : 'Sign up'}
           </Link>
         </p>
-        <Link
-          to="/"
-          onClick={() => {
-            useAuth.getState().watch();
-          }}
-          className="btn mt-2 -ml-4 text-muted underline"
-        >
-          Just watch, without an account
-        </Link>
+        <section aria-labelledby="demo" className="mt-6 border-t border-line pt-5">
+          <h2 id="demo" className="text-lg font-semibold">
+            Look around without logging in
+          </h2>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={demo.isPending}
+              onClick={() => {
+                demo.mutate();
+              }}
+              className="btn border-2 border-line bg-surface px-2 enabled:hover:border-gold disabled:opacity-60"
+            >
+              {demo.isPending ? 'Opening…' : 'Demo user'}
+            </button>
+            <Link
+              to="/demo/admin"
+              className="btn border-2 border-line bg-surface px-2 hover:border-gold"
+            >
+              Demo admin
+            </Link>
+          </div>
+          {demo.isError && (
+            <p role="alert" className="mt-3 text-red-text">
+              {messageOf(demo.error)}
+            </p>
+          )}
+          <Link
+            to="/"
+            onClick={() => {
+              useAuth.getState().watch();
+            }}
+            className="btn mt-1 -ml-4 text-muted underline"
+          >
+            Just watch, without an account
+          </Link>
+        </section>
       </div>
     </main>
   );
