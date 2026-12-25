@@ -7,7 +7,10 @@ import {
   LeaderboardResponseSchema,
   MyPredictionsResponseSchema,
   PredictionResponseSchema,
+  OkResponseSchema,
+  PushKeyResponseSchema,
   ScorecardSchema,
+  SummaryResponseSchema,
   type AskBody,
   type ChatBody,
   type LoginBody,
@@ -20,6 +23,8 @@ export const keys = {
   scorecard: ['scorecard'],
   leaderboard: ['leaderboard'],
   myPredictions: ['my-predictions'],
+  summary: ['summary'],
+  pushKey: ['push-key'],
 } as const;
 
 export const queryClient = new QueryClient({
@@ -39,6 +44,11 @@ const match = (id: string, suffix: string) => `/api/matches/${encodeURIComponent
 
 export const getScorecard = (id: string) =>
   api(match(id, 'scorecard'), ScorecardSchema, { auth: false });
+export const getSummary = (id: string) =>
+  api(match(id, 'summary'), SummaryResponseSchema, { auth: false });
+export const getPushKey = () => api('/api/push/key', PushKeyResponseSchema, { auth: false });
+export const putPush = (method: 'POST' | 'DELETE', body: unknown) =>
+  api('/api/push/subscriptions', OkResponseSchema, { method, body, auth: false });
 export const getLeaderboard = (id: string) =>
   api(match(id, 'leaderboard'), LeaderboardResponseSchema);
 export const getMyPredictions = (id: string) =>

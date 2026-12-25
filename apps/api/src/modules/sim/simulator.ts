@@ -105,6 +105,9 @@ export class Simulator {
           connectionString: this.opts.connectionString,
           keepAlive: true,
           keepAliveInitialDelayMillis: 5000,
+          // Without these a dead connection would block every later election.
+          connectionTimeoutMillis: 3000,
+          query_timeout: 3000,
         });
         client.on('error', (err) => {
           this.opts.log.warn({ err }, 'simulator lock session error');
@@ -221,7 +224,8 @@ export class Simulator {
       this.opts.log.warn({ stalledMs: Date.now() - startedAt }, 'simulator tick recovered');
     }
     this.tickStartedAt = null;
-    this.scheduleTick();
+    // A tick left over from an earlier term must not start a second chain.
+    if (this.status.epoch === epoch) this.scheduleTick();
   }
 
   /** `fromTick`: called by the running tick itself, which must not wait for itself. */

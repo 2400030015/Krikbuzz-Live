@@ -37,7 +37,7 @@ jobs:
           printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
       - name: Upload compose files
         run: |
-          scp infra/docker-compose.yml infra/Caddyfile infra/deploy.sh \
+          scp infra/docker-compose.yml infra/Caddyfile infra/deploy.sh infra/watchdog.sh \
             "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/opt/krikbuzz/infra/"
       - name: Deploy
         run: ssh "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" "sh /opt/krikbuzz/infra/deploy.sh '$IMAGE'"

@@ -15,13 +15,18 @@ export interface WsApp {
 /** A listening app (real HTTP server) so WebSocket upgrades can be exercised. */
 export async function startWsApp(
   db: DbHandle,
-  options: { env?: Record<string, string>; realtime?: BuildAppOptions['realtime'] } = {},
+  options: { env?: Record<string, string> } & Pick<
+    BuildAppOptions,
+    'realtime' | 'push' | 'llm'
+  > = {},
 ): Promise<WsApp> {
   const app = buildApp({
     config: testConfig(options.env),
     db,
     logger: false,
     realtime: options.realtime ?? {},
+    ...(options.push === undefined ? {} : { push: options.push }),
+    ...(options.llm === undefined ? {} : { llm: options.llm }),
   });
   await app.listen({ host: '127.0.0.1', port: 0 });
   const { port } = app.server.address() as AddressInfo;

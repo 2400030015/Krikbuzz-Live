@@ -22,7 +22,7 @@ export async function api<T>(
   path: string,
   schema: Parser<T>,
   init: {
-    method?: 'GET' | 'POST';
+    method?: 'GET' | 'POST' | 'DELETE';
     body?: unknown;
     auth?: boolean;
     headers?: Record<string, string>;

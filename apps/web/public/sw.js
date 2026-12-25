@@ -69,3 +69,25 @@ self.addEventListener('fetch', (e) => {
   }
   e.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));
 });
+
+/** A wicket alert. Always shown: browsers replace or punish a push that shows nothing. */
+self.addEventListener('push', (e) => {
+  const { title, body } = e.data.json();
+  e.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      tag: 'wicket', // the newest replaces the one before
+      renotify: true,
+      icon: '/icon-192.png',
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients
+      .matchAll({ type: 'window' })
+      .then((pages) => (pages[0] ? pages[0].focus() : self.clients.openWindow('/'))),
+  );
+});

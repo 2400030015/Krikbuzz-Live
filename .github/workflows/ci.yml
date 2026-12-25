@@ -26,6 +26,10 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U krikbuzz -d krikbuzz_test"
           --health-interval 2s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports: ['6380:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 30
     env:
       TEST_DATABASE_URL: postgres://krikbuzz:krikbuzz_local_only@localhost:5433/krikbuzz_test
     steps:

@@ -4,11 +4,11 @@ import type { LlmFailure, LlmProvider, LlmRequest, LlmResult } from './provider.
  * What each kind of work may use of the daily budget (plan §12.1). Commentary runs all day,
  * so its share is capped and can never use up what chat moderation and Ask need.
  */
-export const DAILY_SHARE = { moderation: 1, ask: 1, commentary: 0.5 } as const;
+export const DAILY_SHARE = { moderation: 1, ask: 1, commentary: 0.5, summary: 0.2 } as const;
 export type AiClass = keyof typeof DAILY_SHARE;
 
 /** The same idea for one minute: a fan waiting for an answer always finds room. */
-const MINUTE_SHARE = { moderation: 1, ask: 1, commentary: 0.5 } as const;
+const MINUTE_SHARE = { moderation: 1, ask: 1, commentary: 0.5, summary: 0.2 } as const;
 const MINUTE_MS = 60_000;
 /** After "too many requests", commentary waits this long; people's requests may still try. */
 const RATE_LIMITED_MS = 30_000;
@@ -58,7 +58,7 @@ export class AiGateway {
 
   private static unused() {
     const zero = () => ({ requests: 0, tokens: 0 });
-    return { moderation: zero(), ask: zero(), commentary: zero() };
+    return { moderation: zero(), ask: zero(), commentary: zero(), summary: zero() };
   }
 
   /** True when a call has a chance of working now; false means use the fallback at once. */

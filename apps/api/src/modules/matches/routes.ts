@@ -1,3 +1,4 @@
+import { latestSummary } from '../summary/service.js';
 import { Readable } from 'node:stream';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type pg from 'pg';
@@ -351,6 +352,12 @@ export function registerMatchRoutes(
       },
       SNAPSHOT,
     );
+  });
+
+  /** G2: the last finished innings in three facts, also from the match before. */
+  app.get<{ Params: { id: string } }>('/api/matches/:id/summary', async (request) => {
+    const stream = await streamByPublicId(pool, request.params.id);
+    return latestSummary(pool, stream.id);
   });
 
   /**

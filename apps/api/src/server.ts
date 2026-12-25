@@ -50,7 +50,7 @@ if (config.RUN_SIMULATOR) {
       streamId,
       tickMs: config.SIM_TICK_MS,
       log: app.log,
-      onCommit: (d) => void app.hub?.publishCommitted(d),
+      onCommit: (d) => void app.deliver(d),
     });
     simulator.start();
   }

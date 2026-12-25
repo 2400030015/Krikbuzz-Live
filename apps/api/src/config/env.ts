@@ -69,6 +69,12 @@ const EnvSchema = z.object({
   AI_COMMENTARY_MAX_BATCH: z.coerce.number().int().min(1).max(3).default(3),
   /** 'key' spends a free quota on wickets, fours and sixes; 'all' suits a paid plan. */
   AI_COMMENTARY_BALLS: z.enum(['key', 'all']).default('key'),
+  /** How many API servers share the AI limits above; each uses an equal part. */
+  API_INSTANCES: z.coerce.number().int().min(1).max(16).default(1),
+  /** Wicket alerts (scripts/vapid-keys prints a pair). Without them the site hides the button. */
+  VAPID_PUBLIC_KEY: z.string().min(80).optional(),
+  VAPID_PRIVATE_KEY: z.string().min(40).optional(),
+  VAPID_SUBJECT: z.url().default('https://github.com/2400030015/Krikbuzz-Live'),
   ALLOWED_ORIGINS: z
     .string()
     .default('')

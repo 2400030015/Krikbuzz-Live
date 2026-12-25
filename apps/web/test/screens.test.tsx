@@ -100,6 +100,109 @@ describe('match screen', () => {
   });
 });
 
+describe('innings highlights', () => {
+  it('shows the last innings above the feed, and the next one when it ends', async () => {
+    const summary = (name: string) => ({
+      cycle: 1,
+      innings: 1,
+      team: { name, short: 'MNK' },
+      runs: 164,
+      wickets: 10,
+      overs: '20.0',
+      highlights: ['One.', 'Two.', 'Three.'].map((text) => ({ text, evidenceSeqs: [1] })),
+      source: 'ai',
+    });
+    let name = 'Monsoon Kings';
+    server.routes.set('GET /api/matches/demo/summary', () => ({
+      status: 200,
+      body: { summary: summary(name) },
+    }));
+    await start();
+    const card = await screen.findByRole('region', { name: /monsoon kings 164\/10/i });
+    expect(within(card).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(card).getByText('AI')).toBeInTheDocument();
+    name = 'Coastal Chargers';
+    act(() => {
+      socket().ready(80);
+      const { cycle, innings: no, highlights, source } = summary(name);
+      const frame = { type: 'innings_summary', id: 'is:1:2', matchId: 'demo' };
+      socket().frame({ ...frame, cycle, innings: no, highlights, source });
+    });
+    await screen.findByRole('region', { name: /coastal chargers 164/i });
+  });
+});
+
+describe('wicket alerts', () => {
+  const browser = (permission: string) => {
+    let current: object | null = null;
+    const made = { endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'p', auth: 'a' } };
+    const pushManager = {
+      getSubscription: () => Promise.resolve(current),
+      subscribe: () => {
+        current = {
+          endpoint: made.endpoint,
+          toJSON: () => made,
+          unsubscribe: () => {
+            current = null;
+            return Promise.resolve(true);
+          },
+        };
+        return Promise.resolve(current);
+      },
+    };
+    const registration = { pushManager };
+    vi.stubGlobal('PushManager', vi.fn());
+    vi.stubGlobal('Notification', { requestPermission: () => Promise.resolve(permission) });
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        ready: Promise.resolve(registration),
+        getRegistration: () => Promise.resolve(registration),
+      },
+    });
+    server.routes.set('GET /api/push/key', () => ({
+      status: 200,
+      body: { publicKey: 'key', hours: 3 },
+    }));
+    for (const m of ['POST', 'DELETE']) {
+      server.routes.set(`${m} /api/push/subscriptions`, () => ({
+        status: 200,
+        body: { ok: true },
+      }));
+    }
+    return made;
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'serviceWorker');
+    localStorage.removeItem('krikbuzz.alerts-since');
+  });
+
+  it('turns on and off, and says for how long', async () => {
+    const made = browser('granted');
+    await start();
+    const u = userEvent.setup();
+    await u.click(await screen.findByRole('button', { name: 'Wicket alerts' }));
+    expect(await screen.findByText(/every wicket for the next 3 hours/)).toBeInTheDocument();
+    expect(server.bodies).toContainEqual(made);
+    await u.click(screen.getByRole('button', { name: 'Wicket alerts on', pressed: true }));
+    expect(await screen.findByText('Wicket alerts are off.')).toBeInTheDocument();
+    expect(server.calls).toContain('DELETE /api/push/subscriptions');
+  });
+
+  it('explains a blocked permission, and has no button where alerts cannot work', async () => {
+    browser('denied');
+    await start();
+    await userEvent.click(await screen.findByRole('button', { name: 'Wicket alerts' }));
+    expect(await screen.findByText(/Notifications are blocked/)).toBeInTheDocument();
+    expect(server.calls).not.toContain('POST /api/push/subscriptions');
+  });
+
+  it('has no button in a browser without notifications', async () => {
+    await start();
+    expect(screen.queryByRole('button', { name: /alerts/i })).toBeNull();
+  });
+});
+
 describe('ask the match', () => {
   const reply = {
     answer: 'A. Fan (MSK) is the top scorer with 40 runs from 20 balls.',

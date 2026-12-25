@@ -1,4 +1,4 @@
-# Production stack, core single instance (plan §18.2). From the repository root on the VM:
+# Production stack (plan §18.2). One API server, or two with COMPOSE_PROFILES=two in .env. From the repository root on the VM:
 #   docker compose -f infra/docker-compose.yml --env-file .env up -d
 name: krikbuzz
 
@@ -42,7 +42,7 @@ services:
     logging: *logging
     networks: [edge]
 
-  api:
+  api: &api
     image: ${API_IMAGE}
     env_file: ${ENV_FILE:-../.env}
     environment:
@@ -54,6 +54,15 @@ services:
     stop_grace_period: 20s
     logging: *logging
     networks: [edge]
+
+  # The second server (G1). Redis carries balls, chat and leaderboards between the two, and either
+  # one takes over the match if the other stops. Also set in .env: API_INSTANCES=2 and
+  # UPSTREAMS="api:3000 api-2:3000".
+  api-2:
+    <<: *api
+    profiles: [two]
+    environment:
+      INSTANCE_ID: api-2
 
   caddy:
     image: caddy:2

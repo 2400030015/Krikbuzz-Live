@@ -1,18 +1,25 @@
 /**
- * @deployable-p6 — remote contract subset (plan §16.3, P6-T05): health, auth, matches,
- * balls, simulate and WebSocket, using exactly the official request bodies. Prediction,
- * chat and Ask specs join the remote run in P13.
+ * The official contract against a running server (BASE_URL), using exactly the official request
+ * bodies. Safe on the live site: it adds a few accounts, one prediction and one chat message.
  */
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import {
+  AskResponseSchema,
   AuthResponseSchema,
   BallDTOSchema,
+  ChatResponseSchema,
   ErrorEnvelopeSchema,
+  LeaderboardResponseSchema,
+  MatchSnapshotSchema,
   MatchesResponseSchema,
+  PredictionResponseSchema,
+  PushKeyResponseSchema,
+  ScorecardSchema,
   ServerFrameSchema,
   SimulateResponseSchema,
+  SummaryResponseSchema,
   type BallDTO,
 } from '@krikbuzz/shared';
 
@@ -89,9 +96,16 @@ async function until(cond: () => boolean, timeoutMs = 15_000): Promise<void> {
     await new Promise((r) => setTimeout(r, 25));
   }
 }
+const newFan = async () => {
+  const email = `contract-${randomUUID()}@example.com`;
+  const r = await post('/api/auth/signup', { email, password: PASSWORD, name: 'Contract' });
+  expect(r.status).toBe(200);
+  return AuthResponseSchema.parse(r.body).token;
+};
+const codeOf = (body: unknown) => ErrorEnvelopeSchema.parse(body).error.code;
 const balls = (frames: Frame[]) => frames.filter((f) => f.type === 'ball');
 
-describe('P6 remote contract @deployable-p6', () => {
+describe('official contract', () => {
   it('GET /api/health → 200 {"status":"ok"} exactly', async () => {
     const r = await json('/api/health');
     expect(r).toEqual({ status: 200, body: { status: 'ok' } });
@@ -215,6 +229,93 @@ describe('P6 remote contract @deployable-p6', () => {
     expect(await upgradeStatus('matchId=nope')).toBe(404);
     expect(await upgradeStatus(`matchId=${MATCH}&since=-1`)).toBe(400);
     expect(await upgradeStatus(`matchId=${MATCH}&since=abc`)).toBe(400);
+  });
+
+  it('POST /predictions {innings, over, bucket}: one per over, only the next over, signed in', async () => {
+    const token = await newFan();
+    const path = `/api/matches/${MATCH}/predictions`;
+    // The over can start, or no over be open, between the two requests: then look again.
+    const place = async () => {
+      for (const until = Date.now() + 45_000; Date.now() < until;) {
+        const snap = MatchSnapshotSchema.parse((await json(`/api/matches/${MATCH}`)).body);
+        if (snap.eligible !== null) {
+          const { innings, over } = snap.eligible;
+          const body = { innings, over, bucket: '6-10' };
+          const r = await post(path, body, token);
+          if (r.status !== 409) return { r, body };
+        }
+        await new Promise((r) => setTimeout(r, 1_000));
+      }
+      throw new Error('no over could be predicted');
+    };
+    const { r, body } = await place();
+    expect(r.status).toBe(200);
+    expect(PredictionResponseSchema.parse(r.body).prediction).toMatchObject({
+      ...body,
+      status: 'pending',
+    });
+    const again = await post(path, { ...body, bucket: '11+' }, token);
+    expect(again.status).toBe(409);
+    expect((await post(path, { ...body, bucket: '7' }, token)).status).toBe(400);
+    expect((await post(path, body)).status).toBe(401);
+  }, 60_000);
+
+  it('GET /leaderboard is public and ranked', async () => {
+    const r = await json(`/api/matches/${MATCH}/leaderboard`);
+    expect(r.status).toBe(200);
+    const points = LeaderboardResponseSchema.parse(r.body).leaderboard.map((x) => x.points);
+    expect(points).toEqual([...points].sort((a, b) => b - a));
+  });
+
+  it('POST /chat {text}: reaches a connected fan; abuse is 422; more than 5 in 10 s is 429', async () => {
+    const token = await newFan();
+    const path = `/api/matches/${MATCH}/chat`;
+    const { ws, frames } = await open(`matchId=${MATCH}`);
+    try {
+      const r = await post(path, { text: 'Good luck to both teams' }, token);
+      expect(r.status).toBe(200);
+      const { message } = ChatResponseSchema.parse(r.body);
+      await until(() => frames.some((f) => f.type === 'chat' && f.id === `m:${message.id}`), 2_000);
+      const more = await Promise.all(
+        Array.from({ length: 6 }, () => post(path, { text: 'f.u.c.k you umpire' }, token)),
+      );
+      expect(more.map((m) => m.status).sort()).toEqual([422, 422, 422, 422, 429, 429]);
+      expect(codeOf(more.find((m) => m.status === 422)?.body)).toBe('MESSAGE_BLOCKED');
+      await new Promise((res) => setTimeout(res, 500));
+      expect(JSON.stringify(frames)).not.toContain('umpire');
+    } finally {
+      ws.close();
+    }
+    expect((await post(path, { text: 'hello' })).status).toBe(401);
+  });
+
+  it('POST /ask {question}: a grounded answer, and a refusal when the data cannot say', async () => {
+    const path = `/api/matches/${MATCH}/ask`;
+    const token = await newFan();
+    const top = await post(path, { question: 'who is the top scorer?' }, token);
+    expect(top.status).toBe(200);
+    const { answer, evidence } = AskResponseSchema.parse(top.body);
+    const card = ScorecardSchema.parse((await json(`/api/matches/${MATCH}/scorecard`)).body);
+    const names = card.innings.flatMap((i) => i.batting.map((b) => b.name));
+    expect(evidence.length > 0 ? names.some((n) => answer.includes(n)) : true).toBe(true);
+    const no = await post(path, { question: 'who won the 2011 world cup?' }, token);
+    expect(no.status).toBe(200);
+    const refused = AskResponseSchema.parse(no.body);
+    expect(refused.answer).toContain('You can ask about the score');
+    expect(refused.answer).not.toMatch(/\d/);
+    expect(refused.evidence).toEqual([]);
+  });
+
+  it('extras: innings highlights, alert key, and the files an installed app needs', async () => {
+    const s = await json(`/api/matches/${MATCH}/summary`);
+    expect(s.status).toBe(200);
+    SummaryResponseSchema.parse(s.body);
+    PushKeyResponseSchema.parse((await json('/api/push/key')).body);
+    const app = await json('/manifest.webmanifest');
+    expect(app.body).toMatchObject({ display: 'standalone', start_url: '/' });
+    const sw = await fetch(`${BASE}/sw.js`);
+    expect(sw.headers.get('content-type')).toContain('javascript');
+    expect(sw.headers.get('cache-control')).toBe('no-cache');
   });
 
   it('GET /api/time and /api/ready', async () => {

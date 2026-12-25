@@ -13,11 +13,15 @@ import {
 import type { Metrics } from '../../lib/metrics.js';
 import { BALL_NOTIFY_CHANNEL, type CommittedDelivery } from '../sim/commit.js';
 import { predictionEvents } from '../predictions/events.js';
+import type { Bus, BusMessage } from './bus.js';
 import { Conn } from './conn.js';
 import { ballFrame, eventFrame, fetchBalls, type Frame } from './frames.js';
 import { Room } from './room.js';
 
 const REPLAY_PAGE = 500;
+/** Servers tell each other which streams they have viewers for; older news is ignored. */
+const WATCHING_EVERY_MS = 4_000;
+const WATCHING_VALID_MS = 10_000;
 const MAX_SINCE = Number.MAX_SAFE_INTEGER;
 
 interface Log {
@@ -51,6 +55,8 @@ export interface HubOptions {
   notifyGraceMs?: number;
   ringCapacity?: number;
   hooks?: HubHooks;
+  /** The link to the other servers; none when there is only one. */
+  bus?: Bus;
 }
 
 interface StreamRow {
@@ -80,6 +86,8 @@ export class Hub {
     perMessageDeflate: false,
     clientTracking: false,
   });
+  /** Streams watched on the other servers, by server. */
+  private readonly watchedElsewhere = new Map<string, { streamIds: string[]; at: number }>();
   private readonly trust: (addr: string, i: number) => boolean;
   private listenClient: pg.Client | null = null;
   private listenPidValue: number | null = null;
@@ -109,9 +117,35 @@ export class Hub {
     return this.listenPidValue;
   }
 
-  /** Streams at least one person is connected to. */
-  watchedStreams(): string[] {
+  private watchedHere(): string[] {
     return [...this.roomsByStream].filter(([, r]) => r.members.size > 0).map(([id]) => id);
+  }
+
+  /** Streams at least one person is connected to, on this server or another. */
+  watchedStreams(): string[] {
+    const ids = new Set(this.watchedHere());
+    for (const { streamIds, at } of this.watchedElsewhere.values()) {
+      if (Date.now() - at < WATCHING_VALID_MS) for (const id of streamIds) ids.add(id);
+    }
+    return [...ids];
+  }
+
+  private onBusMessage(from: string, m: BusMessage): void {
+    if (m.kind === 'watching') {
+      this.watchedElsewhere.set(from, { streamIds: m.streamIds, at: Date.now() });
+    } else if (m.kind === 'event') {
+      this.rooms.get(m.publicId)?.ingestEvent(eventFrame(m.ev));
+    } else if (this.hooks.pausePublication !== true) {
+      // Same path as a local ball: repeats are dropped and gaps filled from PostgreSQL.
+      const { dto, committedAt } = m;
+      this.roomsByStream
+        .get(m.streamId)
+        ?.ingest(ballFrame({ dto, committedAt: new Date(committedAt) }));
+    }
+  }
+
+  publicIdOf(streamId: string): string | undefined {
+    return this.roomsByStream.get(streamId)?.publicId;
   }
 
   room(publicId: string): Room | undefined {
@@ -124,6 +158,18 @@ export class Hub {
    */
   async start(server: Server): Promise<void> {
     await this.connectListen();
+    const { bus } = this.o;
+    if (bus !== undefined) {
+      bus.onMessage((from, m) => {
+        this.onBusMessage(from, m);
+      });
+      await bus.start();
+      this.timers.push(
+        setInterval(() => {
+          bus.send({ kind: 'watching', streamIds: this.watchedHere() });
+        }, WATCHING_EVERY_MS),
+      );
+    }
     await this.hooks.afterListen?.();
     const streams = await this.o.pool.query<StreamRow>(
       'SELECT id, public_id, last_seq, stream_instance_id FROM match_streams',
@@ -152,6 +198,7 @@ export class Hub {
     const client = this.listenClient;
     this.listenClient = null;
     await client?.end().catch(() => undefined);
+    await this.o.bus?.stop();
   }
 
   /**
@@ -170,6 +217,12 @@ export class Hub {
       const f = ballFrame({ dto: src.dto, committedAt: d.committedAt });
       const before = room.lastBroadcastSeq;
       room.ingest(f);
+      this.o.bus?.send({
+        kind: 'ball',
+        streamId: d.streamId,
+        dto: src.dto,
+        committedAt: d.committedAt.toISOString(),
+      });
       const publishedAt = new Date();
       if (room.lastBroadcastSeq >= d.seq && before < d.seq) {
         this.o.metrics.commitToBroadcastMs.observe(publishedAt.getTime() - d.committedAt.getTime());
@@ -226,6 +279,7 @@ export class Hub {
 
   publishEvent(publicId: string, ev: NonBallEvent): void {
     this.rooms.get(publicId)?.ingestEvent(eventFrame(ev));
+    this.o.bus?.send({ kind: 'event', publicId, ev });
   }
 
   /** Runs the last_seq reconciler once (also on LISTEN reconnect). */

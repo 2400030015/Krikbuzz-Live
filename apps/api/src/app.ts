@@ -20,6 +20,11 @@ import { createJwtService } from './modules/auth/jwt.js';
 import { registerAuth } from './modules/auth/routes.js';
 import { registerMatchRoutes } from './modules/matches/routes.js';
 import { registerPredictionRoutes } from './modules/predictions/routes.js';
+import { registerPushRoutes } from './modules/push/routes.js';
+import { sendWicketAlerts, webPushTransport, type PushTransport } from './modules/push/sender.js';
+import { redisBus, type Bus } from './modules/realtime/bus.js';
+import type { CommittedDelivery } from './modules/sim/commit.js';
+import { summariseInnings } from './modules/summary/service.js';
 import { registerOpsRoutes } from './modules/ops/routes.js';
 import { Hub, type HubHooks } from './modules/realtime/hub.js';
 
@@ -29,6 +34,8 @@ declare module 'fastify' {
     hub: Hub | null;
     metrics: Metrics;
     ai: AiGateway;
+    /** Everything that follows a committed ball. Never throws and never delays the next one. */
+    deliver: (d: CommittedDelivery) => Promise<void>;
   }
 }
 
@@ -60,6 +67,10 @@ export interface BuildAppOptions {
   db?: DbHandle;
   /** The AI provider (default: Gemini when a key is configured); tests pass fakes. */
   llm?: LlmProvider;
+  /** Sends browser notifications (default: Web Push when keys are configured). */
+  push?: PushTransport;
+  /** The link to other servers (default: Redis when REDIS_URL is set). */
+  bus?: Bus;
   /** WebSocket hub tuning and test hooks; `false` disables the hub. */
   realtime?:
     | false
@@ -91,6 +102,8 @@ export function buildApp({
   db,
   realtime,
   llm,
+  push,
+  bus,
 }: BuildAppOptions): FastifyInstance {
   const loggerOptions: Pick<FastifyServerOptions, 'logger' | 'loggerInstance'> =
     loggerInstance !== undefined
@@ -109,6 +122,7 @@ export function buildApp({
 
   app.get('/api/health', (): HealthResponse => ({ status: 'ok' }));
 
+  const share = (limit: number) => Math.floor(limit / config.API_INSTANCES);
   const metrics = new Metrics();
   app.decorate('metrics', metrics);
   app.decorate(
@@ -119,13 +133,15 @@ export function buildApp({
         (config.GEMINI_API_KEY === undefined
           ? nullProvider
           : geminiProvider({ apiKey: config.GEMINI_API_KEY, model: config.GEMINI_MODEL })),
-      requestsPerMinute: config.AI_REQUESTS_PER_MINUTE,
-      dailyRequests: config.AI_DAILY_REQUEST_BUDGET,
-      dailyTokens: config.AI_DAILY_TOKEN_BUDGET,
+      requestsPerMinute: share(config.AI_REQUESTS_PER_MINUTE),
+      dailyRequests: share(config.AI_DAILY_REQUEST_BUDGET),
+      dailyTokens: share(config.AI_DAILY_TOKEN_BUDGET),
     }),
   );
   let hub: Hub | null = null;
   if (db !== undefined && config.DATABASE_URL !== undefined && realtime !== false) {
+    const link =
+      bus ?? (config.REDIS_URL === undefined ? undefined : redisBus(config.REDIS_URL, app.log));
     hub = new Hub({
       pool: db.pool,
       connectionString: config.DATABASE_URL,
@@ -135,6 +151,7 @@ export function buildApp({
       maxConnectionsPerIp: config.WS_MAX_CONN_PER_IP,
       metrics,
       log: app.log,
+      ...(link === undefined ? {} : { bus: link }),
       ...realtime,
     });
     const h = hub;
@@ -144,6 +161,46 @@ export function buildApp({
   }
   app.decorate('hub', hub);
 
+  const vapid = { publicKey: config.VAPID_PUBLIC_KEY, privateKey: config.VAPID_PRIVATE_KEY };
+  const transport =
+    push ??
+    (vapid.publicKey === undefined || vapid.privateKey === undefined
+      ? null
+      : webPushTransport({
+          subject: config.VAPID_SUBJECT,
+          publicKey: vapid.publicKey,
+          privateKey: vapid.privateKey,
+        }));
+  // Extras after a ball run on their own: a slow AI or push service holds nothing up.
+  const extras = new Set<Promise<void>>();
+  const inBackground = (what: string, work: Promise<unknown>) => {
+    const p = work
+      .then(() => undefined)
+      .catch((err: unknown) => {
+        app.log.warn({ err }, `${what} failed`);
+      })
+      .finally(() => extras.delete(p));
+    extras.add(p);
+  };
+  app.addHook('onClose', async () => {
+    await Promise.all(extras);
+  });
+  app.decorate('deliver', async (d: CommittedDelivery) => {
+    await hub?.publishCommitted(d);
+    if (db === undefined) return;
+    if (transport !== null) inBackground('wicket alerts', sendWicketAlerts(db.pool, transport, d));
+    const publicId = hub?.publicIdOf(d.streamId);
+    if (d.inningsEnded && publicId !== undefined) {
+      const watched = hub?.watchedStreams().includes(d.streamId) === true;
+      inBackground(
+        'innings summary',
+        summariseInnings(db.pool, app.ai, d, publicId, watched).then((ev) => {
+          if (ev !== null) hub?.publishEvent(publicId, ev);
+        }),
+      );
+    }
+  });
+
   if (db !== undefined) {
     const jwt = createJwtService(
       resolveJwtSecret(config, (m) => {
@@ -152,9 +209,8 @@ export function buildApp({
       config.JWT_TTL,
     );
     registerAuth(app, { pool: db.pool, db: db.db, jwt }, config);
-    registerMatchRoutes(app, db.pool, async (d) => {
-      await app.hub?.publishCommitted(d);
-    });
+    registerMatchRoutes(app, db.pool, (d) => app.deliver(d));
+    registerPushRoutes(app, db.pool, transport === null ? null : (vapid.publicKey ?? null));
     registerPredictionRoutes(app, db.pool);
     registerAskRoutes(app, db.pool);
     registerChatRoutes(app, db.pool, (publicId, ev) => app.hub?.publishEvent(publicId, ev));

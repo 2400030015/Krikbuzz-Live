@@ -49,6 +49,8 @@ export function useLiveConnection(): void {
             const { chatSeq, matchId, user, text, createdAt } = ev;
             const id = ev.id.replace(/^m:/, '');
             useChat.getState().add({ id, chatSeq, matchId, user, text, createdAt });
+          } else if (ev.type === 'innings_summary') {
+            void queryClient.invalidateQueries({ queryKey: keys.summary });
           } else if (ev.type === 'leaderboard') {
             void queryClient.invalidateQueries({ queryKey: keys.leaderboard });
           } else if (

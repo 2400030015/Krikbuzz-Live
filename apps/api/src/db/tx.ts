@@ -45,13 +45,16 @@ export async function withTransaction<T>(
 
   for (let attempt = 0; ; attempt++) {
     const client = await pool.connect();
+    let broken: Error | undefined;
     try {
       await client.query(`BEGIN ${mode}`);
       const result = await fn(client);
       await client.query('COMMIT');
       return result;
     } catch (err) {
-      await client.query('ROLLBACK').catch(() => undefined);
+      await client.query('ROLLBACK').catch((e: unknown) => {
+        broken = e instanceof Error ? e : new Error(String(e));
+      });
       const state = sqlState(err);
       if (state !== undefined && RETRYABLE_SQLSTATES.has(state) && attempt < retries) {
         await sleep(base * 2 ** attempt + Math.random() * base);
@@ -59,7 +62,7 @@ export async function withTransaction<T>(
       }
       throw err;
     } finally {
-      client.release();
+      client.release(broken); // a connection that could not roll back is closed, not reused
     }
   }
 }

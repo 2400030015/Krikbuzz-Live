@@ -3,8 +3,10 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { Announcer } from '../components/Announcer';
 import { AskView } from '../components/AskView';
 import { ChatView } from '../components/ChatView';
+import { Extras } from '../components/Extras';
 import { Feed } from '../components/Feed';
 import { AskIcon, BallIcon, CardIcon, ChatIcon, RanksIcon } from '../components/icons';
+import { Highlights } from '../components/Highlights';
 import { Header } from '../components/Header';
 import { LeaderboardView } from '../components/LeaderboardView';
 import { PredictPanel } from '../components/PredictPanel';
@@ -126,6 +128,7 @@ export function MatchPage() {
                   />
                 </div>
                 <PredictPanel eligible={match.eligible} online={!offline} />
+                <Extras />
               </div>
               <Tabs.Root
                 ref={details}
@@ -149,6 +152,7 @@ export function MatchPage() {
                   ))}
                 </Tabs.List>
                 <Tabs.Content value="feed" className="min-h-[calc(100dvh-8.5rem)] lg:min-h-[70vh]">
+                  <Highlights />
                   <Feed feed={match.feed} />
                 </Tabs.Content>
                 <Tabs.Content value="card" className="min-h-[calc(100dvh-8.5rem)] lg:min-h-[70vh]">
