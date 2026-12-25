@@ -67,6 +67,8 @@ const EnvSchema = z.object({
   /** Every ball has a commentary line within this time; the statement allows 10 s. */
   AI_COMMENTARY_DEADLINE_MS: z.coerce.number().int().min(2_000).max(10_000).default(8_000),
   AI_COMMENTARY_MAX_BATCH: z.coerce.number().int().min(1).max(3).default(3),
+  /** 'key' spends a free quota on wickets, fours and sixes; 'all' suits a paid plan. */
+  AI_COMMENTARY_BALLS: z.enum(['key', 'all']).default('key'),
   ALLOWED_ORIGINS: z
     .string()
     .default('')

@@ -20,6 +20,8 @@ export interface CommentaryWorkerOptions {
   /** Every ball has its line within this time of its commit. */
   deadlineMs: number;
   maxBatch: number;
+  /** 'key': the AI is asked about wickets, fours and sixes only, for a small quota. */
+  aiBalls: 'key' | 'all';
   pollMs?: number;
 }
 
@@ -164,7 +166,7 @@ export class CommentaryWorker {
   }
 
   /**
-   * Leases jobs for one path. The AI path takes young balls of watched streams, the rule path
+   * Leases jobs for one path. The AI path takes young (key) balls of watched streams, the rule path
    * takes exactly the others, so together they cover every job and never share one.
    */
   private async claim(
@@ -187,12 +189,23 @@ export class CommentaryWorker {
            WHERE type = 'commentary' AND status IN ('pending', 'leased')
              AND (status = 'pending' OR lease_until < now())
              AND (payload->>'streamId' = ANY($3::text[])
-                  AND created_at > now() - make_interval(secs => $4)) = $5
+                  AND created_at > now() - make_interval(secs => $4)
+                  AND ($7 OR EXISTS (SELECT 1 FROM balls b
+                                      WHERE b.id = (payload->>'ballId')::bigint
+                                        AND (b.is_wicket OR b.runs_bat >= 4)))) = $5
            ORDER BY available_at DESC LIMIT $6 -- served by outbox_claimable_idx
            FOR UPDATE SKIP LOCKED)
        RETURNING o.id, o.lease_token, (o.payload->>'ballId')::bigint AS ball_id,
                  (extract(epoch FROM clock_timestamp() - o.created_at) * 1000)::float8 AS age_ms`,
-      [this.o.instanceId, LEASE_SECONDS, watched, maxAgeMs / 1000, forAi, limit],
+      [
+        this.o.instanceId,
+        LEASE_SECONDS,
+        watched,
+        maxAgeMs / 1000,
+        forAi,
+        limit,
+        this.o.aiBalls === 'all',
+      ],
     );
     return r.rows.map((row) => ({
       id: row.id,

@@ -113,7 +113,7 @@ const bowl = (streamId: string, outcome?: Outcome): Promise<CommittedDelivery> =
 function startWorker(
   llm: LlmProvider,
   watched: string[],
-  options: { deadlineMs?: number; instanceId?: string } = {},
+  options: { deadlineMs?: number; instanceId?: string; aiBalls?: 'key' | 'all' } = {},
 ) {
   const sent: (NonBallEvent & { type: 'commentary' })[] = [];
   const warnings: string[] = [];
@@ -134,6 +134,7 @@ function startWorker(
     },
     deadlineMs: options.deadlineMs ?? 8_000,
     maxBatch: 3,
+    aiBalls: options.aiBalls ?? 'all',
     pollMs: 20,
   });
   worker.start();
@@ -248,6 +249,20 @@ describe('commentary worker', () => {
     const r = await waitRows(s.streamId, 8);
     expect(r.every((x) => x.source === 'fallback' && x.model === null)).toBe(true);
     expect(ai.requests).toEqual([]);
+  });
+
+  it('on a small quota only wickets, fours and sixes go to the AI; the rest get a line at once', async () => {
+    const s = await newStream();
+    const ai = new FakeAi(goodChoice);
+    startWorker(ai, [s.streamId], { aiBalls: 'key' });
+    const balls: Outcome[] = ['0', '4', '1', '6', 'W', '2'];
+    for (const [i, o] of balls.entries()) {
+      await bowl(s.streamId, o);
+      await waitRows(s.streamId, i + 1);
+    }
+    const r = await rows(s.streamId);
+    expect(r.map((x) => x.source)).toEqual(['fallback', 'ai', 'fallback', 'ai', 'ai', 'fallback']);
+    expect(ai.requests.flat().map((b) => b.seq)).toEqual([2, 4, 5]);
   });
 
   it('a hanging AI: ready-made line within the deadline, one request at a time, balls unaffected', async () => {
@@ -392,6 +407,7 @@ describe('over HTTP and WebSocket', () => {
         publish: (id, ev) => w.app.hub?.publishEvent(id, ev),
         deadlineMs: 8_000,
         maxBatch: 3,
+        aiBalls: 'key',
         pollMs: 20,
       });
       worker.start();

@@ -65,6 +65,7 @@ const commentary = new CommentaryWorker({
   publish: (publicId, ev) => app.hub?.publishEvent(publicId, ev),
   deadlineMs: config.AI_COMMENTARY_DEADLINE_MS,
   maxBatch: config.AI_COMMENTARY_MAX_BATCH,
+  aiBalls: config.AI_COMMENTARY_BALLS,
 });
 commentary.start();
 app.log.info(
