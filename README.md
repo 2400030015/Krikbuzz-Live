@@ -30,16 +30,16 @@ A live cricket match centre: every ball on every phone in well under a second, a
 
 Measured on 25 December 2026. Nothing here is an estimate.
 
-| Check                                                                    | Result                                                                |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| 50 clients on the live link, 100 balls                                   | 5,000 of 5,000 delivered in order, slowest 290.5 ms after the commit  |
-| 4,000 clients on one laptop, one server process, 8 balls                 | 32,000 of 32,000 delivered in order, slowest 153 ms                   |
-| Two servers on one laptop, 25 clients each                               | Every ball in order on both, slowest 63 ms                            |
-| The server that runs the match killed                                    | The other took over; the longest gap between two balls was 1.8 s      |
-| Tests                                                                    | 150 shared, 194 server, 54 web, 202 with a real database, all passing |
-| Contract tests on the live link                                          | 15 passed. The admin check was skipped: no admin account there yet    |
-| Contract tests against the production build, run locally                 | 16 of 16, the admin check included                                    |
-| axe-core on every tab and on sign up (phone and desktop, dark and light) | No WCAG 2.2 A or AA violations found                                  |
+| Check                                                                    | Result                                                                                  |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| 50 clients on the live link, 100 balls                                   | 5,000 of 5,000 delivered in order, slowest 290.5 ms after the commit                    |
+| 4,000 clients on one laptop, one server process, 8 balls                 | 32,000 of 32,000 delivered in order, slowest 153 ms                                     |
+| Two servers on one laptop, 25 clients each                               | Every ball in order on both, slowest 63 ms                                              |
+| The server that runs the match killed                                    | The other took over; the longest gap between two balls was 1.8 s                        |
+| Tests                                                                    | 150 shared, 194 server, 54 web, 202 with a real database, all passing                   |
+| Contract tests on the live link                                          | 15 passed. The admin check was skipped there; the same action was done by hand as admin |
+| Contract tests against the production build, run locally                 | 16 of 16, the admin check included                                                      |
+| axe-core on every tab and on sign up (phone and desktop, dark and light) | No WCAG 2.2 A or AA violations found                                                    |
 
 Two earlier runs from a laptop on weak Wi-Fi missed the one-second limit. They are described in the [audit](docs/AUDIT.md#earlier-slow-runs), along with what has not been tried yet.
 
