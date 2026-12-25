@@ -1,10 +1,10 @@
-# Deployment runbook (plan §18, Phase 6)
+# Deployment
 
 Target: one always-on Linux VM (2 vCPU / 4 GB, Ubuntu 24.04) in an India region, Docker
 Engine with the Compose plugin, and a domain whose A record points at the VM. Caddy obtains
 and renews the TLS certificate automatically, and HTTPS and WSS share one host.
 
-## 1. Provision the VM (P6-T01)
+## 1. Provision the VM
 
 ```sh
 # as root on a fresh Ubuntu 24.04 VM
@@ -22,7 +22,7 @@ Note that Docker-published ports bypass ufw. Only Caddy publishes ports (80 and 
 DNS: create an `A` record for the domain pointing at the VM's public IP before the first
 start, so Caddy can complete the ACME challenge.
 
-## 2. Configure (P6-T03)
+## 2. Configure
 
 ```sh
 # as deploy, on the VM
@@ -36,7 +36,7 @@ chmod 600 .env
 The filled `.env` never enters git. `TRUST_PROXY=172.28.0.0/24` matches the compose
 network, so client IPs come from Caddy's `X-Forwarded-For` and nobody else's.
 
-## 3. Deploy (P6-T04)
+## 3. Deploy
 
 Images are built and pushed by `ci.yml` on every push to `main`:
 `ghcr.io/<owner>/krikbuzz-api:<git-sha>`. If the package is private, run `docker login ghcr.io`
@@ -56,7 +56,27 @@ secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` and
 `deploy.sh --rollback` if anything fails. `deploy.sh` records the previous image in
 `/opt/krikbuzz/.previous_image`.
 
-## 4. Verify (P6-T05, P6-T06)
+### Wicket alerts
+
+They need one pair of keys. This adds a pair to `.env` without showing it. Do it once only: new keys end all existing alerts.
+
+```sh
+cd /opt/krikbuzz
+grep -q '^VAPID_PUBLIC_KEY=' .env || docker compose -f infra/docker-compose.yml --env-file .env \
+  run --rm -T --no-deps api node dist/scripts/vapid-keys.js >> .env
+```
+
+### Two API servers
+
+Set these three in `.env` and run `deploy.sh` again. To go back to one, remove the first and restore the others (`api:3000` and `1`).
+
+```sh
+COMPOSE_PROFILES=two
+UPSTREAMS="api:3000 api-2:3000"
+API_INSTANCES=2
+```
+
+## 4. Verify
 
 ```sh
 BASE_URL=https://<domain> pnpm test:contract     # add CONTRACT_ADMIN_EMAIL/PASSWORD for simulate
@@ -68,14 +88,15 @@ Run the load test from a machine outside the VM. The server's per-IP cap
 (`WS_MAX_CONN_PER_IP`, 300 in the production template) must be at least the client
 count.
 
-## 5. Operate (P6-T07)
+## 5. Operate
 
 - **Uptime:** point an external monitor (for example UptimeRobot or Better Stack, free tier)
   at `https://<domain>/api/ready`, checking for the keyword `"db":"ok"` every minute. A
   `degraded` status still returns 200 and should alert separately on the keyword `"ready"`.
+- **Watchdog:** `infra/watchdog.sh` runs from cron every minute and restarts a server whose match has stopped. The line for `crontab -e` is at the top of the file.
 - **Logs:** JSON on stdout, rotated by Docker (`json-file`, 10 MB × 5 per container, set in
   compose). `docker compose -f infra/docker-compose.yml logs -f api`.
 - **Metrics:** `curl -H "Authorization: Bearer $METRICS_TOKEN" https://<domain>/api/metrics`.
-- **Rollback:** `sh infra/deploy.sh --rollback` (or redeploy any earlier SHA).
+- **Rollback:** `sh infra/deploy.sh --rollback` (or redeploy any earlier SHA). Versions before `cb56ba4` do not know the second server: go back to one first.
 - **Restart behaviour:** on SIGTERM the simulator releases its advisory lock, WebSocket clients
   get close code 1012 and reconnect with their last seq, then HTTP drains (grace 20 s).
