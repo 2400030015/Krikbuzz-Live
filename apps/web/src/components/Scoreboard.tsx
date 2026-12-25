@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { BallDTO, MatchSnapshot } from '@krikbuzz/shared';
 import { plural, rate, teamColor } from '../lib/format';
 import { thisOver } from '../live/model';
@@ -111,6 +112,42 @@ function Players({ board }: { board: MatchSnapshot }) {
   );
 }
 
+/** Digits are keyed by place and value, so only the plate that changes swings. */
+function Plates({ value, out = false }: { value: string; out?: boolean }) {
+  return Array.from(value, (digit, i) => {
+    const place = value.length - i;
+    return (
+      <span key={`${String(place)}-${digit}`} className={`plate ${out ? 'plate-out' : ''}`}>
+        {digit}
+      </span>
+    );
+  });
+}
+
+const MOMENTS = {
+  W: ['Wicket', 'bg-[#bd1c30] text-white'],
+  six: ['Six', 'bg-gold text-ink'],
+  four: ['Four', 'bg-plate text-ink'],
+} as const;
+
+/** Plays once when a big ball arrives, never for one that was already there on opening. */
+function Moment({ last }: { last: BallDTO | undefined }) {
+  const [openedAt] = useState(last?.seq ?? 0);
+  if (last === undefined || last.seq <= openedAt) return null;
+  const kind = last.wicket !== null ? 'W' : last.boundary;
+  if (kind === null) return null;
+  const [word, tone] = MOMENTS[kind];
+  return (
+    <div key={last.seq} aria-hidden="true" className={`moment ${tone}`}>
+      <span className="score text-8xl font-semibold">{word}</span>
+    </div>
+  );
+}
+
+const Label = ({ children }: { children: string }) => (
+  <span className="mt-1.5 block text-sm text-muted">{children}</span>
+);
+
 export function Scoreboard({
   board,
   feed,
@@ -121,39 +158,76 @@ export function Scoreboard({
   stale: boolean;
 }) {
   const { score, teams } = board;
+  // Plates shrink with the screen and with the number of digits, so 200/10 fits a small phone.
+  const digits = Math.max(4, `${String(score.runs)}${String(score.wickets)}`.length);
+  const size = `min(5.75rem, ${String(80 / digits)}vw)`;
   const first = board.innings === 2 ? board.inningsList.find((i) => i.innings === 1) : undefined;
   return (
-    <section aria-labelledby="score-title" className="card overflow-hidden">
-      <div className="border-l-4 p-4" style={{ borderColor: teamColor(teams.batting.short) }}>
-        <h2 id="score-title" className="text-muted">
-          <span className="font-semibold text-text">{teams.batting.name}</span> v{' '}
-          {teams.bowling.name}
-        </h2>
-        <p
-          className={`score mt-1 flex flex-wrap items-baseline gap-x-3 transition-opacity ${stale ? 'opacity-60' : ''}`}
-        >
-          <span className="text-7xl leading-none font-bold">
-            {score.runs}
-            <span className="text-muted">/</span>
-            {score.wickets}
-          </span>
-          <span className="text-2xl font-medium">{score.overs} overs</span>
-        </p>
-        <div className="mt-3 space-y-0.5">
-          <Chase board={board} />
-          <p className="text-muted">
-            Run rate {rate(score.crr)}
-            {score.rrr !== null && ` · required ${rate(score.rrr)}`}
-          </p>
-          {first !== undefined && (
-            <p className="text-muted">
-              {first.team.short} made {first.score.runs}/{first.score.wickets} ({first.score.overs})
+    <section aria-labelledby="score-title">
+      <div className="board">
+        <Moment last={feed.at(-1)} />
+        <div className="p-4">
+          <h2 id="score-title" className="flex flex-wrap items-center gap-x-2 text-muted">
+            <span
+              aria-hidden="true"
+              className="h-5 w-2 rounded-xs"
+              style={{ background: teamColor(teams.batting.short) }}
+            />
+            <span className="text-lg font-semibold text-text">{teams.batting.name}</span> v{' '}
+            {teams.bowling.name}
+          </h2>
+          <div
+            className={`mt-3 flex items-end gap-3 transition-opacity ${stale ? 'opacity-60' : ''}`}
+          >
+            <div>
+              <div
+                aria-hidden="true"
+                className="score flex gap-[0.05em] leading-none font-semibold"
+                style={{ fontSize: size }}
+              >
+                <Plates value={String(score.runs)} />
+              </div>
+              <Label>Runs</Label>
+            </div>
+            <div>
+              <div
+                aria-hidden="true"
+                className="score flex gap-[0.05em] leading-none font-semibold"
+                style={{ fontSize: size }}
+              >
+                <Plates value={String(score.wickets)} out />
+              </div>
+              <Label>Wickets</Label>
+            </div>
+            <p className="sr-only">
+              {score.runs}/{score.wickets}
             </p>
-          )}
+            <p className="ml-auto text-right">
+              <span className="score block text-4xl font-semibold min-[360px]:text-5xl">
+                {score.overs}
+              </span>
+              <span className="mt-0.5 block text-sm text-muted"> overs</span>
+            </p>
+          </div>
+          <div className="mt-3 space-y-0.5 border-t border-line pt-3">
+            <Chase board={board} />
+            <p className="text-muted">
+              Run rate {rate(score.crr)}
+              {score.rrr !== null && ` · required ${rate(score.rrr)}`}
+            </p>
+            {first !== undefined && (
+              <p className="text-muted">
+                {first.team.short} made {first.score.runs}/{first.score.wickets} (
+                {first.score.overs})
+              </p>
+            )}
+          </div>
+          <div className="mt-3 border-t border-line pt-3">
+            <ThisOver balls={thisOver(feed)} />
+          </div>
         </div>
       </div>
-      <div className="space-y-4 border-t border-line p-4">
-        <ThisOver balls={thisOver(feed)} />
+      <div className="card mt-3 p-4">
         <Players board={board} />
       </div>
     </section>

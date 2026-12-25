@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LiveConnection, backoffMs, initialView, type LiveView } from '../src/live/connection';
+import { loadSaved, save } from '../src/live/saved';
 import { FakeServer, FakeSocket, socket } from './support/server';
 import { innings } from './support/sim';
 
@@ -65,6 +66,45 @@ describe('LiveConnection (§9.8)', () => {
     expect(feed()).toEqual(upTo(21, 86));
     expect(view.match?.board.score).toEqual(snaps[86]?.score);
     expect(view.match?.board.batters).toEqual(snaps[86]?.batters);
+  });
+
+  it('without a server it shows the saved match, says so, and reloads when the server is back', async () => {
+    conn.stop();
+    const snapshot = server.routes.get('GET /api/matches/demo');
+    server.routes.delete('GET /api/matches/demo');
+    FakeSocket.all = [];
+    onReconcile.mockClear();
+    save(1_000, view.match ?? expect.fail('no match'), null);
+    view = initialView;
+    conn = new LiveConnection({
+      matchId: 'demo',
+      update: (c) => {
+        view = { ...view, ...c };
+      },
+      onEvent,
+      onReconcile,
+      restore: loadSaved,
+    });
+    conn.start();
+    await settle();
+    expect(view).toMatchObject({ saved: true, updatedAt: 1_000, error: null });
+    expect(view.match?.board).toEqual(snaps[80]);
+    expect(feed()).toEqual(upTo(45, 80));
+    expect(FakeSocket.all).toEqual([]); // hours of old balls are never replayed
+    if (snapshot !== undefined) server.routes.set('GET /api/matches/demo', snapshot);
+    server.lastSeq = 90;
+    await settle(1_000);
+    expect(view.saved).toBe(false);
+    expect(view.match?.board.asOfSeq).toBe(90);
+    expect(socket().url.search).toBe('?matchId=demo&since=90&hello=1');
+    expect(onReconcile).toHaveBeenCalledOnce();
+  });
+
+  it('ignores a saved match it cannot read', () => {
+    localStorage.setItem('krikbuzz.saved.demo', '{"at":1,"board":{"id":5}}');
+    expect(loadSaved()).toBeNull();
+    localStorage.removeItem('krikbuzz.saved.demo');
+    expect(loadSaved()).toBeNull();
   });
 
   it('reconnects with the last ball it has, waiting longer each time', async () => {

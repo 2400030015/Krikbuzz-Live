@@ -36,5 +36,12 @@ export const rate = (n: number | null): string => (n === null ? '–' : n.toFixe
 export const time = (iso: string): string =>
   new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
+/** "14:05:09", with the day in front when it was not today. */
+export const lastUpdated = (at: number): string => {
+  const d = new Date(at);
+  const day = d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  return d.toDateString() === new Date().toDateString() ? clock(at) : `${day}, ${clock(at)}`;
+};
+
 export const clock = (at: number): string =>
   new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });

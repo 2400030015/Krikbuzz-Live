@@ -144,7 +144,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
         <button
           type="submit"
           disabled={send.isPending}
-          className="btn w-full bg-text text-bg disabled:opacity-60"
+          className="btn btn-main w-full disabled:opacity-60"
         >
           {send.isPending ? 'One moment…' : signup ? 'Sign up' : 'Log in'}
         </button>

@@ -1,38 +1,44 @@
 @import 'tailwindcss';
 
+/*
+ * The look is the hand-turned scoreboard of an Indian ground: a bottle-green painted board,
+ * cream number plates hung on hooks, marigold for what you can press, cherry for wickets.
+ * The board keeps its paint in both themes; only the ground around it changes, night or day.
+ */
 :root {
-  --bg: #0d1014;
-  --surface: #151a21;
-  --surface-2: #1d242d;
-  --line: #2a323c;
-  --text: #f3f1ec;
-  --text-muted: #9aa3ae;
-  --ball-red: #e03a3e;
-  --red-text: #ff7a7d;
-  --turf: #2fa36b;
-  --turf-text: #4cc488;
-  --gold: #f4b740;
-  --gold-text: #f4b740;
-  --sky: #5aa9e6;
-  --warn: #e8913a;
+  --bg: #0b1512;
+  --surface: #12201b;
+  --surface-2: #1a2c26;
+  --line: #29413a;
+  --text: #f0f4ec;
+  --text-muted: #a3b8ae;
+  --ball-red: #d5273b;
+  --red-text: #ff8791;
+  --turf-text: #5bd09a;
+  --gold: #f9ac2b;
+  --gold-text: #fbbd55;
+  --sky: #fbbd55;
+  --warn: #ffa264;
+  --board: #0f4335;
+  --board-edge: #0a2f25;
+  --plate: #f6eedb;
+  --ink: #10211b;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f6f4ef;
-    --surface: #ffffff;
-    --surface-2: #efebe3;
-    --line: #ddd7cc;
-    --text: #14181d;
-    --text-muted: #57606b;
-    --ball-red: #c8282d;
-    --red-text: #b3191e;
-    --turf: #1e7f50;
-    --turf-text: #17683f;
-    --gold: #f0b43a;
-    --gold-text: #7f5c00;
-    --sky: #1f6099;
-    --warn: #95500f;
+    --bg: #e6ede5;
+    --surface: #fdfefc;
+    --surface-2: #eef3ec;
+    --line: #cbd7cc;
+    --text: #10211b;
+    --text-muted: #4b6057;
+    --ball-red: #bd1c30;
+    --red-text: #a91527;
+    --turf-text: #0c6b45;
+    --gold-text: #7f4d00;
+    --sky: #7f4d00;
+    --warn: #934000;
     color-scheme: light;
   }
 }
@@ -46,15 +52,16 @@
   --color-muted: var(--text-muted);
   --color-ball-red: var(--ball-red);
   --color-red-text: var(--red-text);
-  --color-turf: var(--turf);
   --color-turf-text: var(--turf-text);
   --color-gold: var(--gold);
   --color-gold-text: var(--gold-text);
   --color-sky: var(--sky);
   --color-warn: var(--warn);
-  --font-sans: 'Source Sans 3', system-ui, sans-serif;
-  --font-score: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --radius-card: 10px;
+  --color-plate: var(--plate);
+  --color-ink: var(--ink);
+  --font-sans: 'Hind', system-ui, sans-serif;
+  --font-score: 'Teko', 'Arial Narrow', sans-serif;
+  --radius-card: 14px;
 }
 
 @layer base {
@@ -62,6 +69,7 @@
     background: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
+    scroll-padding-top: 4rem;
     -webkit-text-size-adjust: 100%;
   }
   :focus-visible {
@@ -82,15 +90,96 @@
 @utility score {
   font-family: var(--font-score);
   font-variant-numeric: tabular-nums;
+  /* Teko sits high in its line box; this puts the numerals in the optical middle. */
+  line-height: 1.1;
 }
 @utility btn {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  gap: 8px;
+  border-radius: 10px;
   padding: 0 16px;
   font-weight: 600;
+}
+@utility btn-main {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+/* The painted board. Everything inside uses its colours, whichever theme is on. */
+.board {
+  --surface-2: #1a5747;
+  --line: #2d6f5c;
+  --text: #f6f3e6;
+  --text-muted: #bcd3c7;
+  --turf-text: #7be3b1;
+  --gold-text: #ffc865;
+  --sky: #ffc865;
+  position: relative;
+  overflow: hidden;
+  border: 6px solid var(--board-edge);
+  border-radius: var(--radius-card);
+  color: var(--text);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 47px, rgb(0 0 0 / 0.16) 47px 48px), var(--board);
+}
+
+/* A number plate on two hooks. A new number swings in from the hooks. */
+.plate {
+  display: inline-flex;
+  width: 0.62em;
+  height: 0.98em;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.06em;
+  padding-top: 0.12em;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 24% 7%, var(--board-edge) 0 0.03em, transparent 0.035em),
+    radial-gradient(circle at 76% 7%, var(--board-edge) 0 0.03em, transparent 0.035em), var(--plate);
+  box-shadow: 0 0.04em 0 rgb(0 0 0 / 0.35);
+  transform-origin: 50% 5%;
+  animation: hang 420ms cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.plate-out {
+  color: #fff;
+  background:
+    radial-gradient(circle at 24% 7%, var(--board-edge) 0 0.03em, transparent 0.035em),
+    radial-gradient(circle at 76% 7%, var(--board-edge) 0 0.03em, transparent 0.035em), #bd1c30;
+}
+@keyframes hang {
+  from {
+    transform: perspective(4em) rotateX(-88deg);
+  }
+}
+
+/* Four, six or wicket: a painted band crosses the board once, below the plates. */
+.moment {
+  position: absolute;
+  inset: 52% 0 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  visibility: hidden;
+  animation: moment 1.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes moment {
+  0% {
+    visibility: visible;
+    clip-path: inset(0 100% 0 0);
+  }
+  22%,
+  70% {
+    clip-path: inset(0);
+  }
+  100% {
+    visibility: visible;
+    clip-path: inset(0 0 0 100%);
+  }
 }
 
 @keyframes arrive {
@@ -108,7 +197,7 @@
   }
 }
 .skeleton {
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--surface-2);
   animation: loading 1.4s ease-in-out infinite;
 }
@@ -123,6 +212,8 @@
 @media (prefers-reduced-motion: reduce) {
   .listening,
   .arrive,
+  .plate,
+  .moment,
   .skeleton {
     animation: none;
   }

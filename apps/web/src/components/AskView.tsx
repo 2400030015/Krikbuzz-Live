@@ -2,6 +2,7 @@ import { useRef, useState, type SyntheticEvent } from 'react';
 import { clock } from '../lib/format';
 import { useSpeech } from '../lib/speech';
 import { useAsk, type Asked } from '../stores/ask';
+import { MicIcon } from './icons';
 import { SourceLabel } from './SourceLabel';
 import { Skeleton } from './states';
 
@@ -51,19 +52,6 @@ function Entry({ item }: { item: Asked }) {
   );
 }
 
-function MicIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className="size-6 fill-none stroke-current stroke-2"
-    >
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 export function AskView({ online }: { online: boolean }) {
   const { asked, busy, ask } = useAsk();
   const [text, setText] = useState('');
@@ -100,7 +88,7 @@ export function AskView({ online }: { online: boolean }) {
             onChange={(e) => {
               setText(e.target.value);
             }}
-            className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-bg px-3"
+            className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-line bg-bg px-3"
           />
           {voice.supported && (
             <button
@@ -121,7 +109,7 @@ export function AskView({ online }: { online: boolean }) {
           <button
             type="submit"
             disabled={busy || !online || text.trim() === ''}
-            className="btn bg-text text-bg disabled:opacity-50"
+            className="btn btn-main disabled:opacity-50"
           >
             Ask
           </button>

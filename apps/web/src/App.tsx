@@ -9,7 +9,7 @@ function NotFound() {
     <main className="mx-auto max-w-md p-6 pt-16 text-center">
       <h1 className="score text-4xl font-bold">That page is not here</h1>
       <p className="mt-2 text-muted">The match is still on, though.</p>
-      <Link to="/" className="btn mt-6 bg-text text-bg">
+      <Link to="/" className="btn btn-main mt-6">
         Go to the live match
       </Link>
     </main>

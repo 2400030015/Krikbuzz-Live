@@ -37,7 +37,7 @@ export function Failed({
     <div role="alert" className="px-4 py-10 text-center">
       <p className="font-semibold">{title}</p>
       <p className="mt-1 text-muted">{message}</p>
-      <button type="button" onClick={onRetry} className="btn mt-4 bg-text text-bg">
+      <button type="button" onClick={onRetry} className="btn btn-main mt-4">
         Try again
       </button>
     </div>

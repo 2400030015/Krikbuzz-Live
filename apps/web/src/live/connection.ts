@@ -31,6 +31,8 @@ export interface LiveView {
   missed: number;
   updatedAt: number | null;
   notice: string | null;
+  /** The match on screen is the copy kept on this device, not one read from the server. */
+  saved: boolean;
 }
 
 export const initialView: LiveView = {
@@ -41,6 +43,7 @@ export const initialView: LiveView = {
   missed: 0,
   updatedAt: null,
   notice: null,
+  saved: false,
 };
 
 const HISTORY = 60;
@@ -63,6 +66,8 @@ interface Options {
   update: (change: Partial<LiveView>) => void;
   /** A non-ball event, after this class has applied its own part of it. */
   onEvent: (event: NonBallEvent) => void;
+  /** The copy kept on this device, for when the server cannot be reached. */
+  restore?: () => { at: number; match: MatchState } | null;
   /** The stream was interrupted: anything read over HTTP may be out of date. */
   onReconcile: () => void;
 }
@@ -77,6 +82,7 @@ export class LiveConnection {
   private inbox: BallDTO[] = [];
   private attempt = 0;
   private everLive = false;
+  private showingSaved = false;
   private stopped = false;
   private lastMessageAt = 0;
   private fillingGap = false;
@@ -156,13 +162,24 @@ export class LiveConnection {
       const snap = await this.fetchSnapshot();
       if (this.stopped) return;
       this.inbox = [];
+      const refresh = this.showingSaved;
+      this.showingSaved = false;
       this.commit(fromSnapshot(snap));
-      this.o.update({ error: null });
+      this.o.update({ error: null, saved: false });
+      if (refresh) this.o.onReconcile();
       this.connect();
       await this.loadEarlier().catch(() => undefined); // the feed offers a button for it
     } catch (err) {
       if (this.stopped) return;
-      if (this.match === null) this.o.update({ error: messageOf(err) });
+      if (this.match === null) {
+        const saved = this.o.restore?.() ?? null;
+        if (saved === null) this.o.update({ error: messageOf(err) });
+        else {
+          this.showingSaved = true;
+          this.commit(saved.match);
+          this.o.update({ saved: true, updatedAt: saved.at });
+        }
+      }
       this.scheduleReconnect();
     }
   }
@@ -382,7 +399,7 @@ export class LiveConnection {
 
   private resume(): void {
     this.clear('reconnect');
-    if (this.match === null) void this.hydrate();
+    if (this.match === null || this.showingSaved) void this.hydrate();
     else this.connect();
   }
 

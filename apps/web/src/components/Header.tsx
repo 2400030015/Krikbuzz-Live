@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { Mark } from './icons';
 import { useLive } from '../live/store';
 import { useAuth } from '../stores/auth';
 
@@ -27,22 +28,24 @@ function ConnectionBadge() {
 }
 
 /** Stays on screen, so the score is visible however far down the feed someone has read. */
-export function Header() {
+export function Header({ compact }: { compact: boolean }) {
   const user = useAuth((s) => s.user);
   const signOut = useAuth((s) => s.signOut);
   const board = useLive((s) => s.match?.board);
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-bg">
-      <div className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center gap-x-3 px-4">
+      <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-3 px-4">
         <Link
           to="/"
-          className="score inline-flex min-h-11 items-center text-xl font-bold tracking-wide"
+          aria-label="Krikbuzz, live match"
+          className="score inline-flex min-h-11 items-center gap-2 text-3xl font-semibold"
         >
-          Krikbuzz
+          <Mark />
+          <span className={`pt-1 ${compact ? 'max-sm:hidden' : ''}`}>Krikbuzz</span>
         </Link>
         <ConnectionBadge />
         {board !== undefined && (
-          <span className="score hidden text-lg font-semibold sm:inline">
+          <span className={`score pt-1 text-2xl font-semibold ${compact ? '' : 'max-sm:hidden'}`}>
             {board.teams.batting.short} {board.score.runs}/{board.score.wickets}{' '}
             <span className="font-medium text-muted">({board.score.overs})</span>
           </span>
@@ -54,7 +57,11 @@ export function Header() {
             </Link>
           ) : (
             <>
-              <span className="max-w-24 truncate text-muted sm:max-w-48">{user.name}</span>
+              <span
+                className={`max-w-24 truncate text-muted sm:max-w-48 ${compact ? 'max-sm:hidden' : ''}`}
+              >
+                {user.name}
+              </span>
               <button type="button" onClick={signOut} className="btn px-2 text-sky">
                 Log out
               </button>

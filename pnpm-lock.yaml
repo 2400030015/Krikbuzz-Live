@@ -111,12 +111,12 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource/barlow-condensed':
+      '@fontsource/hind':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/source-sans-3':
-        specifier: ^5.3.2
-        version: 5.3.2
+      '@fontsource/teko':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@krikbuzz/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -808,11 +808,11 @@ packages:
   '@fastify/static@11.0.0':
     resolution: {integrity: sha512-QCa8K1wesN35bBXnI0zmXJWjUoisrTtiaXJpbGBUjWH6vATzQ9B0Z4GVjmoF08N7CtLHAOvUWzpUqxrFIJBuMQ==}
 
-  '@fontsource/barlow-condensed@5.3.1':
-    resolution: {integrity: sha512-SEowCWoitdlMlYn4zSME7DcmpLwU5KFOnoyetqwJ7FowreqvUlBVIF1vD4csKU8zEcRMOlcE8yBmf0nuJKXBrg==}
+  '@fontsource/hind@5.3.1':
+    resolution: {integrity: sha512-aAWibCWewkR3/GI22BNng3GEnulYFps2vLLtQcxcoxWeZRDa9fAVbPAdxWKaxBxW4jf0g5G2XX4lr27Q8enJ2w==}
 
-  '@fontsource/source-sans-3@5.3.2':
-    resolution: {integrity: sha512-outzgu8IAX3zQ/YI5IxjDQ1Ibg7ksY/2lsqF2IoLWcy7awDHm6SuPVJCoqpLak8RIQbWvzqJqcx0b9tY8PSQKg==}
+  '@fontsource/teko@5.3.1':
+    resolution: {integrity: sha512-H0jKc2C1+CqexNjFtA20oKu/5Oqm3i7SvGYYqOWEFTA4KOfHkPdfn3VAU3u6XQaMGI11W1jP2gVTJebGnBvu1Q==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3228,9 +3228,9 @@ snapshots:
       fastq: 1.20.5
       glob: 14.0.9
 
-  '@fontsource/barlow-condensed@5.3.1': {}
+  '@fontsource/hind@5.3.1': {}
 
-  '@fontsource/source-sans-3@5.3.2': {}
+  '@fontsource/teko@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

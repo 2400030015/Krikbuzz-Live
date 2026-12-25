@@ -24,7 +24,10 @@ export const keys = {
 
 export const queryClient = new QueryClient({
   defaultOptions: {
+    // Try even when the browser says it is offline, so every screen can say what is wrong.
+    mutations: { networkMode: 'always' },
     queries: {
+      networkMode: 'always',
       staleTime: 30_000,
       retry: (count, err) => count < 2 && !(err instanceof ApiError && err.status >= 400),
       retryDelay: (n) => 1_000 * 2 ** n,

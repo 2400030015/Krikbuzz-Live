@@ -11,10 +11,15 @@ import { Empty, Failed, Loading } from './states';
 
 function Message({ m, mine }: { m: ChatMessage; mine: boolean }) {
   return (
-    <li className={`px-4 py-2 ${mine ? 'bg-surface-2' : ''}`}>
+    <li
+      className={`mx-3 my-2 w-fit max-w-[85%] rounded-xl px-3 py-2 ${mine ? 'ml-auto rounded-br-xs bg-[#0f4335] text-[#f6f3e6]' : 'rounded-bl-xs bg-surface-2'}`}
+    >
       <p className="flex items-baseline gap-2">
         <span className="min-w-0 truncate font-semibold">{mine ? 'You' : m.user.name}</span>
-        <time dateTime={m.createdAt} className="shrink-0 text-sm text-muted">
+        <time
+          dateTime={m.createdAt}
+          className={`shrink-0 text-sm ${mine ? 'text-[#bcd3c7]' : 'text-muted'}`}
+        >
           {time(m.createdAt)}
         </time>
       </p>
@@ -90,9 +95,9 @@ function Composer({ online }: { online: boolean }) {
             setText(e.target.value);
             setError(null);
           }}
-          className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-bg px-3"
+          className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-line bg-bg px-3"
         />
-        <button type="submit" disabled={!ready} className="btn bg-text text-bg disabled:opacity-50">
+        <button type="submit" disabled={!ready} className="btn btn-main disabled:opacity-50">
           Send
         </button>
       </div>
@@ -154,7 +159,7 @@ export function ChatView({ online }: { online: boolean }) {
     );
   }
   return (
-    <div className="relative flex h-[70vh] flex-col">
+    <div className="relative flex h-[calc(100dvh-9.5rem)] flex-col lg:h-[70vh]">
       <div
         ref={box}
         tabIndex={0}

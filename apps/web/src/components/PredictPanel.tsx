@@ -109,7 +109,7 @@ export function PredictPanel({
             }}
             className={`score min-h-14 rounded-md border-2 text-2xl font-bold transition-colors ${
               chosen === bucket
-                ? 'border-gold bg-gold text-[#14181d]'
+                ? 'border-gold bg-gold text-ink'
                 : 'border-line bg-surface-2 enabled:hover:border-gold disabled:text-muted'
             }`}
           >
