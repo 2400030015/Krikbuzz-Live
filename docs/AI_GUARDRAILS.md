@@ -21,6 +21,8 @@ The site uses `gemini-3.1-flash-lite` on Google's free plan. Its limits, read in
 - Commentary: 3 of 6 big moments got an AI line. With `all`, it was 13 of 21 balls, then 7 of 24.
 - Moderation: 4 of 4 test messages were judged correctly.
 
+On the evening of 2026-12-25 testing had used up the day's quota, and Google answered HTTP 429. Ask still answered correctly by rule, chat worked, and every ball got its line. All of it was labelled "Auto".
+
 The counters are kept in memory and start again when a server restarts. With two servers, each uses half of the limits (`API_INSTANCES=2`).
 
 ## AI commentary as built
