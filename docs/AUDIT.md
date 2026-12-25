@@ -3,9 +3,9 @@
 Checked on 25 December 2026 against every line of [the problem statement](PROBLEM_STATEMENT.md).
 
 - **Tested** means an automated test or a recorded measurement covers it, and passed on that day.
-- **Live** means it is on https://krikbuzz-dundi.duckdns.org, version `6f8f685`, with two API servers on one machine.
+- **Live** means it is on https://krikbuzz-dundi.duckdns.org, version `7af0f41`, with two API servers on one machine.
 
-**Added later and not live yet:** the opening film, the login-first start and Google sign-in (`google.int.test.ts`, `apps/web/test/App.test.tsx`). Google sign-in is tested with a stand-in for Google's keys, **not yet with a real Google account**.
+**Added later:** the opening film and the login-first start are live (`apps/web/test/App.test.tsx`, and played on the live site in Chrome at phone and desktop size). Google sign-in is built and tested with a stand-in for Google's keys (`google.int.test.ts`), but **switched off until a client id is set, and not yet tried with a real Google account**.
 
 Tests named below are in `apps/api/test/integration` unless another path is given. "Contract" is `apps/api/test/contract/remote.contract.test.ts`.
 
@@ -60,7 +60,7 @@ Tests named below are in `apps/api/test/integration` unless another path is give
 
 ## Earlier slow runs
 
-Two runs of 100 balls on the live address, on the morning of 25 December and with the old server in Hong Kong, delivered all 5,000 messages but **missed the one-second limit**: the slowest took 12.1 s and 5.4 s. The server had sent each ball within 16 ms. The laptop running the test was losing about 4% of its packets on the way to its own Wi-Fi router, so that is the likely cause, not a proven one. After the move to India, every run passed: 100, 25 and 15 balls on the earlier version (135.5, 130 and 77.5 ms), and 12 and 100 balls on this one (61 and 290.5 ms).
+Two runs of 100 balls on the live address, on the morning of 25 December and with the old server in Hong Kong, delivered all 5,000 messages but **missed the one-second limit**: the slowest took 12.1 s and 5.4 s. The server had sent each ball within 16 ms. The laptop running the test was losing about 4% of its packets on the way to its own Wi-Fi router, so that is the likely cause, not a proven one. After the move to India, every run passed: 100, 25 and 15 balls on the earlier version (135.5, 130 and 77.5 ms), 12 and 100 balls on `6f8f685` (61 and 290.5 ms), and 20 balls on `7af0f41` (245.5 ms).
 
 ## Still open
 
