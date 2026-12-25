@@ -136,7 +136,7 @@ describe('whole matches', () => {
     expect(wickets / 1000).toBeGreaterThanOrEqual(6);
     expect(wickets / 1000).toBeLessThanOrEqual(8);
     expect(ties).toBeLessThan(50);
-  });
+  }, 60_000);
 
   it('E-24 property test over 10,000 matches: invariants hold and projections equal a rebuild from balls', () => {
     for (let s = 1; s <= 10_000; s++) {

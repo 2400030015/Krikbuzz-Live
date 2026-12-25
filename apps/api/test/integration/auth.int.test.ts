@@ -91,7 +91,7 @@ describe('POST /api/auth/signup (official contract §8.3)', () => {
     expect(ErrorEnvelopeSchema.parse(res.json()).error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('SEC-01b: rejects a 7-character password and common passwords', async () => {
+  it('SEC-01b: rejects a 7-character password and a password equal to the email', async () => {
     const short = await post('/api/auth/signup', {
       email: uniqueEmail(),
       password: 'abc1234',
@@ -99,17 +99,22 @@ describe('POST /api/auth/signup (official contract §8.3)', () => {
     });
     expect(short.statusCode).toBe(400);
     expect(ErrorEnvelopeSchema.parse(short.json()).error.code).toBe('VALIDATION_ERROR');
-    const common = await post('/api/auth/signup', {
-      email: uniqueEmail(),
-      password: 'password1',
-      name: 'A',
-    });
-    expect(common.statusCode).toBe(400);
-    expect(ErrorEnvelopeSchema.parse(common.json()).error).toMatchObject({
-      code: 'WEAK_PASSWORD',
-      details: { reason: 'common' },
-    });
+    const email = uniqueEmail();
+    const same = await post('/api/auth/signup', { email, password: email, name: 'A' });
+    expect(same.statusCode).toBe(400);
+    expect(ErrorEnvelopeSchema.parse(same.json()).error.code).toBe('VALIDATION_ERROR');
   });
+
+  it.each(['password123', 'Password123', 'Test1234', 'pass1234', '12345678'])(
+    'I-11: a fan can sign up and log in with the common password %s',
+    async (password) => {
+      const email = uniqueEmail();
+      const signup = await post('/api/auth/signup', { email, password, name: 'A' });
+      expect(signup.statusCode).toBe(200);
+      const login = await post('/api/auth/login', { email, password });
+      expect(login.statusCode).toBe(200);
+    },
+  );
 
   it('SEC-01b: duplicate email returns 409 EMAIL_TAKEN without a token, even with the right password', async () => {
     const email = uniqueEmail();

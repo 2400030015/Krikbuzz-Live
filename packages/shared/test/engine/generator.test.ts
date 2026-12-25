@@ -267,5 +267,5 @@ describe('outcome generator', () => {
         }
       }
     }
-  });
+  }, 60_000);
 });

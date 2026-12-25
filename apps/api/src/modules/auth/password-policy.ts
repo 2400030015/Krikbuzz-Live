@@ -7,7 +7,7 @@ const COMMON_PASSWORDS: ReadonlySet<string> = new Set(
 
 export type WeakPasswordReason = 'common' | 'equals_email';
 
-/** Server-side checks beyond length (lengths are enforced by the shared schema). */
+/** Extra checks for admin accounts only (I-11); fan signup uses the shared schema alone. */
 export function weakPasswordReason(password: string, email: string): WeakPasswordReason | null {
   const normalised = password.trim().toLowerCase();
   if (normalised === email.toLowerCase()) return 'equals_email';

@@ -65,7 +65,7 @@ pnpm loadtest:chaos  --base https://<domain> --clients 50 --balls 100 --report r
 ```
 
 Run the load test from a machine outside the VM. The server's per-IP cap
-(`WS_MAX_CONN_PER_IP`, default 100 in the production template) must be at least the client
+(`WS_MAX_CONN_PER_IP`, 300 in the production template) must be at least the client
 count.
 
 ## 5. Operate (P6-T07)

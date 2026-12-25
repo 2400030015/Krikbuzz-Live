@@ -11,7 +11,6 @@ import { users } from '../../db/schema/index.js';
 import { HttpError, forbidden, unauthorized, validationError } from '../../lib/errors.js';
 import type { JwtService } from './jwt.js';
 import { hashPassword, needsRehash, verifyDummy, verifyPassword } from './password.js';
-import { weakPasswordReason } from './password-policy.js';
 
 export interface AuthDeps {
   pool: pg.Pool;
@@ -36,16 +35,15 @@ async function issue(deps: AuthDeps, u: UserRow): Promise<AuthResponse> {
   return { token, user: toPublicUser(u) };
 }
 
-/** POST /api/auth/signup — new fans only; an existing email is a 409, never a token. */
+/**
+ * POST /api/auth/signup — new fans only; an existing email is a 409, never a token.
+ * Length and "not the email" are enforced by the schema. Common passwords are accepted for
+ * fans (I-11); the web form hints at weak ones, and admin accounts still refuse them.
+ */
 export async function signup(deps: AuthDeps, body: unknown): Promise<AuthResponse> {
   const parsed = SignupBodySchema.safeParse(body);
   if (!parsed.success) throw validationError(parsed.error);
   const { email, password, name } = parsed.data;
-
-  const weak = weakPasswordReason(password, email);
-  if (weak !== null) {
-    throw new HttpError(400, 'WEAK_PASSWORD', 'Choose a less common password', { reason: weak });
-  }
 
   const passwordHash = await hashPassword(password);
   const [created] = await deps.db

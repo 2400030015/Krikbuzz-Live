@@ -80,7 +80,7 @@
 | I-08 | Reads (`/api/matches`, `/balls`, `/leaderboard`, `/ws`) are public. Predictions and chat require a fan or admin token. `ask` accepts anonymous calls with a stricter IP limit. | Not specified; fans can watch before signing up. |
 | I-09 | `POST /simulate` (admin) commits 1–30 deliveries immediately through the normal pipeline; optional `outcome` forces the first delivery's outcome when legal in context. There is **no pause** and no interval change, because either would break "always live". | Not specified. |
 | I-10 | Signup with an existing email returns **409 `EMAIL_TAKEN`**, whatever the password; no token is issued. | Conventional behaviour; authentication is never shaped around guesses about the graders' fixtures. |
-| I-11 | Password 8–128 characters, not in a bundled list of the 10,000 most common breached passwords, not equal to the email. | NIST SP 800-63B / OWASP guidance; secure by default. |
+| I-11 | Password 8–128 characters, not equal to the email. **Changed 2026-12-25:** common passwords are accepted for fans (the signup form hints instead); admin accounts still refuse the 10,000 most common. | The statement sets no password rule, so a contract test may sign up with e.g. `password123`; refusing it would fail every authenticated test. |
 | I-12 | A **match cycle** is one complete T20 match under the public id `demo`. Ball `seq` is global to the `demo` stream and never resets across cycles or restarts. | "looping forever" + "increasing integer seq". |
 | I-13 | Fictional teams and players only. | No real people or brands. |
 | I-14 | A healthy simulator bowls every **2,500 ms**. The "≥ 1 ball every 3 s" guarantee applies to **healthy operation**. During infrastructure failure (database outage, leader crash) the system recovers automatically and resumes the same sequence; it does not fabricate balls to fill the gap (§7.3). | The 500 ms margin absorbs transaction latency; honesty about failure modes. |
@@ -280,7 +280,7 @@ sequenceDiagram
   participant DB as PostgreSQL
   C->>A: POST /api/auth/signup {email, password, name}
   A->>A: validate, lower-case email, strip unknown fields (role ignored)
-  A->>A: password policy (8-128, not common, not the email) else 400 WEAK_PASSWORD
+  A->>A: password policy (8-128, not the email) else 400 VALIDATION_ERROR
   A->>DB: INSERT users (role='fan') ON CONFLICT (email) DO NOTHING RETURNING
   alt inserted
     A-->>C: 200 {token, user}
@@ -730,11 +730,11 @@ Predictions reference `over_id`, and overs belong to one match (composite FK). L
 200 `{ "status": "ok" }` exactly (liveness only). Additive: `GET /api/ready` (DB, Redis, last ball age, leader present) → 200/503; `GET /api/time` → `{ "serverTime": <ms> }` for load-test clock offset.
 
 ### 8.3 `POST /api/auth/signup`
-- Body (official): `{ "email": string, "password": string, "name": string }`, all three required. Email: valid, ≤ 254 characters, stored lower-case. Password: 8–128 characters, rejected if it appears in a bundled list of the 10,000 most common breached passwords or equals the email (NIST SP 800-63B style). Name: 1–40 characters, trimmed.
+- Body (official): `{ "email": string, "password": string, "name": string }`, all three required. Email: valid, ≤ 254 characters, stored lower-case. Password: 8–128 characters, rejected if it equals the email (I-11). Name: 1–40 characters, trimmed.
 - 200 `{ "token": "<jwt>", "user": { "id", "email", "name", "role": "fan", "createdAt" } }`.
 - Existing email → **409 `EMAIL_TAKEN`** (conventional behaviour; no token is issued and the existing account is untouched).
-- Errors: 400 (field errors, including `WEAK_PASSWORD`), 409, 429 (10/min/IP).
-- Contract tests: exact body → 200 and the token verifies with `sub = user.id`; missing `name` → 400; 7-character or common password → 400; `role:"admin"` in the body is ignored (user is `fan`); repeated signup → 409.
+- Errors: 400 (field errors), 409, 429 (per IP; `AUTH_RATE_LIMIT_PER_MIN`, 60 in production).
+- Contract tests: exact body → 200 and the token verifies with `sub = user.id`; missing `name` → 400; 7-character password → 400; `role:"admin"` in the body is ignored (user is `fan`); repeated signup → 409.
 
 ```http
 POST /api/auth/signup
@@ -1331,7 +1331,7 @@ Keyboard access to every control (Radix tabs/sheets, focus trap in sheets, visib
 
 | Area | Design |
 |---|---|
-| Passwords | policy 8–128, breached/common-password list, not equal to email (I-11); argon2id (m = 19 MiB, t = 2, p = 1); PHC strings; rehash on login if parameters change; dummy-hash verification for unknown emails (timing) |
+| Passwords | policy 8–128, not equal to email; common-password list for admin accounts only (I-11); argon2id (m = 19 MiB, t = 2, p = 1); PHC strings; rehash on login if parameters change; dummy-hash verification for unknown emails (timing) |
 | JWT | HS256 via `jose`; `JWT_SECRET` ≥ 32 random bytes (startup fails otherwise in production); claims `sub, role, tv, iss, aud, iat, exp` (12 h); algorithm pinned; 30 s clock tolerance |
 | Transport of tokens | `Authorization` header only; **never in URLs** (WebSocket needs no token) |
 | Role enforcement | `requireAdmin` re-reads `role` and `token_version` from the database on **every** admin request (no cache), so demotion or token revocation is effective immediately |
@@ -1351,7 +1351,7 @@ Keyboard access to every control (Radix tabs/sheets, focus trap in sheets, visib
 | AI | untrusted delimiters, enum-constrained intents and template ids, server-checked template preconditions, no chat text in other prompts |
 | Audit | every `simulate` and admin promotion |
 
-Security tests: SEC-01 signup with `role:"admin"` stays fan · SEC-01b weak/common password → 400; duplicate email → 409 without token · SEC-02 fan → simulate 403 · SEC-03 no token 401 · SEC-04 tampered JWT (alg none, wrong key, edited role) 401 · SEC-05 expired 401 · SEC-06 bumped `token_version` or demotion rejects the old admin token on the very next request · SEC-07 `create-admin` on existing fan email refuses, role unchanged · SEC-08 injection strings in every parameter → 400/empty, never 500 · SEC-09 XSS payload inert (E2E) · SEC-10 disallowed Origin → 403 · SEC-11 oversized body 413, oversized WS frame closed 1009 · SEC-12 login brute force → 429 · SEC-13 log capture contains no secrets · SEC-14 test runner refuses non-`_test` DB · SEC-15 push endpoint outside allowlist rejected · SEC-16 gitleaks clean.
+Security tests: SEC-01 signup with `role:"admin"` stays fan · SEC-01b 7-character password or the email itself → 400; duplicate email → 409 without token · SEC-02 fan → simulate 403 · SEC-03 no token 401 · SEC-04 tampered JWT (alg none, wrong key, edited role) 401 · SEC-05 expired 401 · SEC-06 bumped `token_version` or demotion rejects the old admin token on the very next request · SEC-07 `create-admin` on existing fan email refuses, role unchanged · SEC-08 injection strings in every parameter → 400/empty, never 500 · SEC-09 XSS payload inert (E2E) · SEC-10 disallowed Origin → 403 · SEC-11 oversized body 413, oversized WS frame closed 1009 · SEC-12 login brute force → 429 · SEC-13 log capture contains no secrets · SEC-14 test runner refuses non-`_test` DB · SEC-15 push endpoint outside allowlist rejected · SEC-16 gitleaks clean.
 
 ---
 

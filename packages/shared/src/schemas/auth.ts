@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 /**
  * Official request bodies (plan §8.3, §8.4). Unknown fields are stripped, never applied,
- * so `role` in a signup body has no effect. The server additionally rejects common
- * breached passwords (not bundled here to keep the web bundle small).
+ * so `role` in a signup body has no effect. Common passwords are accepted for
+ * fans; the server refuses them only for admin accounts (plan I-11).
  */
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
