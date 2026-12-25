@@ -406,7 +406,7 @@ Settings are described in [`infra/env.production.example`](infra/env.production.
 
 | Read                                           | If you want to know                                   |
 | ---------------------------------------------- | ----------------------------------------------------- |
-| [Architecture](docs/ARCHITECTURE.md)           | How a ball travels, and what happens when things fail |
+| [Architecture](ARCHITECTURE.md)                | How a ball travels, and what happens when things fail |
 | [Requirement audit](docs/AUDIT.md)             | The proof for every line of the problem statement     |
 | [Walkthrough](docs/WALKTHROUGH.md)             | A five-minute demo, and the hard questions            |
 | [AI guardrails](docs/AI_GUARDRAILS.md)         | Why the AI cannot invent a number                     |
