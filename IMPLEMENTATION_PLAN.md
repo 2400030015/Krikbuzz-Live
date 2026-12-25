@@ -1819,14 +1819,14 @@ Gate `pnpm verify:p9`; acceptance: every ball gets a commentary row within 8 s; 
 Gate `pnpm verify:p10`. Commit `feat(chat): moderated realtime chat with global rate limiting`.
 
 #### P11 — Ask the match (7–9 h) · depends: P9
-- [ ] **P11-T01** Tool implementations with fact records, ids and evidence seqs.
-- [ ] **P11-T02** Snapshot transaction (READ ONLY, REPEATABLE READ) and `asOfSeq`.
-- [ ] **P11-T03** LLM intent recognition with allowlist validation.
-- [ ] **P11-T04** Deterministic intent router (fallback) incl. Hinglish phrasings.
-- [ ] **P11-T05** Per-intent answer templates with preconditions (ranks, ties, units), LLM template selection, validator, renderer.
-- [ ] **P11-T06** Refusals, cache, rate limits, `POST /ask` contract.
-- [ ] **P11-T07** Ask UI with evidence chips and AI/Auto label.
-- [ ] **P11-T08** AI eval suites (§16.6) with mock provider in CI; `pnpm eval:ai` for the real provider.
+- [x] **P11-T01** Tool implementations with fact records, ids and evidence seqs.
+- [x] **P11-T02** Snapshot transaction (READ ONLY, REPEATABLE READ) and `asOfSeq`.
+- [x] **P11-T03** LLM intent recognition with allowlist validation.
+- [x] **P11-T04** Deterministic intent router (fallback) incl. Hinglish phrasings.
+- [x] **P11-T05** Per-intent answer templates with preconditions (ranks, ties, units), LLM template selection, validator, renderer. _Simplified: one AI call. The server picks the sentence from the facts, so no template selection call is needed._
+- [x] **P11-T06** Refusals, cache, rate limits, `POST /ask` contract. _The cache keeps only the meaning of a question; numbers are always read again._
+- [x] **P11-T07** Ask UI with evidence chips and AI/Auto label. _Evidence chips show the facts; they do not link to balls._
+- [ ] **P11-T08** AI eval suites (§16.6) with mock provider in CI; `pnpm eval:ai` for the real provider. _Done with fake providers. The run with the real provider waits for a key._
 
 Gate `pnpm verify:p11`; acceptance: example questions (top scorer, run rate, wickets, most sixes, previous over, leading wicket-taker, runs required) answered correctly with evidence; cross-player, ranking and unit fixtures rejected. Commit `feat(ask): grounded ask-the-match with bound placeholders`.
 

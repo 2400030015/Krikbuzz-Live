@@ -1,10 +1,12 @@
 import { QueryClient } from '@tanstack/react-query';
 import {
+  AskResponseSchema,
   AuthResponseSchema,
   LeaderboardResponseSchema,
   MyPredictionsResponseSchema,
   PredictionResponseSchema,
   ScorecardSchema,
+  type AskBody,
   type LoginBody,
   type PredictionBody,
   type SignupBody,
@@ -37,6 +39,8 @@ export const getMyPredictions = (id: string) =>
   api(match(id, 'predictions/me'), MyPredictionsResponseSchema);
 export const postPrediction = (id: string, body: PredictionBody) =>
   api(match(id, 'predictions'), PredictionResponseSchema, { method: 'POST', body });
+export const postQuestion = (id: string, body: AskBody) =>
+  api(match(id, 'ask'), AskResponseSchema, { method: 'POST', body });
 export const postLogin = (body: LoginBody) =>
   api('/api/auth/login', AuthResponseSchema, { method: 'POST', body, auth: false });
 export const postSignup = (body: SignupBody) =>

@@ -14,6 +14,7 @@ import { HttpError } from './lib/errors.js';
 import { Metrics } from './lib/metrics.js';
 import { AiGateway } from './modules/ai/gateway.js';
 import { geminiProvider, nullProvider, type LlmProvider } from './modules/ai/provider.js';
+import { registerAskRoutes } from './modules/ask/routes.js';
 import { createJwtService } from './modules/auth/jwt.js';
 import { registerAuth } from './modules/auth/routes.js';
 import { registerMatchRoutes } from './modules/matches/routes.js';
@@ -153,6 +154,7 @@ export function buildApp({
       await app.hub?.publishCommitted(d);
     });
     registerPredictionRoutes(app, db.pool);
+    registerAskRoutes(app, db.pool);
     registerOpsRoutes(app, db.pool, config.STREAM_PUBLIC_ID, config.METRICS_TOKEN);
   }
 

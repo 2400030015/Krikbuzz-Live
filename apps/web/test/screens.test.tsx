@@ -3,6 +3,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../src/App';
 import { queryClient } from '../src/lib/queries';
+import { useAsk } from '../src/stores/ask';
 import { useAuth } from '../src/stores/auth';
 import { FakeServer, failure, socket } from './support/server';
 import { innings } from './support/sim';
@@ -32,6 +33,7 @@ beforeEach(() => {
   server.lastSeq = 80;
   server.install();
   queryClient.clear();
+  useAsk.setState({ asked: [], busy: false });
   useAuth.getState().signOut();
 });
 afterEach(() => {
@@ -93,6 +95,50 @@ describe('match screen', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Show earlier balls' }));
     expect(await screen.findByText('That is every ball so far.')).toBeInTheDocument();
     expect(server.calls).toContain('GET /api/matches/demo/balls?since=0&limit=20');
+  });
+});
+
+describe('ask the match', () => {
+  const reply = {
+    answer: 'A. Fan (MSK) is the top scorer with 40 runs from 20 balls.',
+    evidence: [{ label: 'A. Fan (MSK)', value: '40 (20)', seqs: [1, 2] }],
+    source: 'fallback',
+    intent: 'top_scorer',
+    asOfSeq: 80,
+  };
+  const url = 'POST /api/matches/demo/ask';
+
+  it('answers with the facts behind it, and keeps the answer when changing tabs', async () => {
+    server.routes.set(url, () => ({ status: 200, body: reply }));
+    await start();
+    await userEvent.click(screen.getByRole('tab', { name: 'Ask' }));
+    expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText('Ask about this match'), '  top scorer? {Enter}');
+    expect(server.bodies).toEqual([{ question: 'top scorer?' }]);
+    const answers = screen.getByRole('list', { name: 'Answers' });
+    expect(await within(answers).findByText(reply.answer)).toBeInTheDocument();
+    expect(within(answers).getByText('40 (20)')).toBeInTheDocument();
+    expect(within(answers).getByText('Auto')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Feed' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Ask' }));
+    expect(screen.getByText(reply.answer)).toBeInTheDocument();
+  });
+
+  it('a suggested question that hits the limit says when to try again', async () => {
+    server.routes.set(url, () => ({
+      status: 429,
+      body: {
+        error: {
+          code: 'RATE_LIMITED',
+          message: 'Too many requests',
+          details: { retryAfterSec: 12 },
+        },
+      },
+    }));
+    await start();
+    await userEvent.click(screen.getByRole('tab', { name: 'Ask' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Run rate' }));
+    expect(await screen.findByText('Too many questions. Try again in 12 seconds.')).toBeVisible();
   });
 });
 

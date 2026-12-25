@@ -56,3 +56,12 @@ These blockers do not affect P1–P8. P9-T01 re-checks everything and replaces t
 - The Gemini call is the stateless `generateContent` API. Only match facts are sent for commentary, no user data. The key is sent in a header and is never logged.
 - `GET /api/admin/diagnostics` (admin only) shows the model, requests, failures, p95 latency, budget and the AI/fallback counts of the last 30 minutes.
 - Not measured yet: real latency, tokens per request and cost (P9-T01).
+
+## Ask the match as built
+
+- The AI only sorts a question into a fixed list of types (`apps/api/src/modules/ask/intents.ts`) and may name an innings, an over or a player of this match. The server checks each value.
+- Every number and name in an answer comes from our SQL, read in one database snapshot, and every sentence is written in `apps/api/src/modules/ask/answer.ts`. Text from the question or the AI is never copied into an answer, so a trick question can at worst get a true answer to a different question.
+- Ties name everyone who shares the lead. Predictions and topics outside the match are refused with a list of what can be asked.
+- Without the AI, or when it fails or takes over 5 s, keyword rules (English and Hinglish) understand the common questions and the answer is labelled "Auto".
+- The provider receives the question text, team names and player names. It receives no account data. Limits: 5 questions a minute per address for visitors, 15 for signed-in fans.
+- Not measured yet: how often the real model picks the right type (P11-T08).

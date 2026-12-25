@@ -5,7 +5,7 @@ import {
   MyPredictionsQuerySchema,
   PredictionBodySchema,
 } from '@krikbuzz/shared';
-import { HttpError, unauthorized, validationError } from '../../lib/errors.js';
+import { unauthorized, validationError } from '../../lib/errors.js';
 import { leaderboard, myPredictions, submitPrediction } from './service.js';
 
 type MatchRequest = FastifyRequest<{ Params: { id: string } }>;
@@ -37,20 +37,17 @@ export function registerPredictionRoutes(app: FastifyInstance, pool: pg.Pool): v
   );
 
   /** §8.8 — public; a valid token adds `me`, and an expired one is treated as anonymous. */
-  app.get('/api/matches/:id/leaderboard', async (request: MatchRequest, reply) => {
-    const q = LeaderboardQuerySchema.safeParse(request.query);
-    if (!q.success) throw validationError(q.error);
-    if (request.headers.authorization !== undefined) {
-      try {
-        await app.requireUser(request, reply);
-      } catch (err) {
-        if (!(err instanceof HttpError) || err.statusCode !== 401) throw err;
-      }
-    }
-    return leaderboard(pool, request.params.id, {
-      cycle: q.data.cycle,
-      limit: q.data.limit,
-      userId: request.user?.id ?? null,
-    });
-  });
+  app.get(
+    '/api/matches/:id/leaderboard',
+    { preHandler: app.optionalUser },
+    async (request: MatchRequest) => {
+      const q = LeaderboardQuerySchema.safeParse(request.query);
+      if (!q.success) throw validationError(q.error);
+      return leaderboard(pool, request.params.id, {
+        cycle: q.data.cycle,
+        limit: q.data.limit,
+        userId: request.user?.id ?? null,
+      });
+    },
+  );
 }

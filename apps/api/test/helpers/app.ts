@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config/env.js';
+import type { LlmProvider } from '../../src/modules/ai/provider.js';
 import type { DbHandle } from '../../src/db/client.js';
 
 export const TEST_JWT_SECRET = 'integration-test-secret-0123456789abcdefghij';
@@ -20,12 +21,14 @@ export async function buildTestApp(
   options: {
     env?: Record<string, string>;
     loggerInstance?: FastifyBaseLogger;
+    llm?: LlmProvider;
     setup?: (app: FastifyInstance) => void;
   } = {},
 ): Promise<FastifyInstance> {
   const app = buildApp({
     config: testConfig(options.env),
     db,
+    ...(options.llm === undefined ? {} : { llm: options.llm }),
     ...(options.loggerInstance === undefined
       ? { logger: false }
       : { loggerInstance: options.loggerInstance }),

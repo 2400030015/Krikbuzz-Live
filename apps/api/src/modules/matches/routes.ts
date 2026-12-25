@@ -35,7 +35,10 @@ interface StreamRef {
 
 const notFound = (id: string) => new HttpError(404, 'MATCH_NOT_FOUND', `Match ${id} not found`);
 
-async function streamByPublicId(c: pg.Pool | pg.ClientBase, publicId: string): Promise<StreamRef> {
+export async function streamByPublicId(
+  c: pg.Pool | pg.ClientBase,
+  publicId: string,
+): Promise<StreamRef> {
   const r = await c.query<StreamRef>(
     `SELECT id, public_id, last_seq, current_match_id, stream_instance_id
        FROM match_streams WHERE public_id = $1`,
@@ -66,7 +69,7 @@ interface MatchRow {
   batting_first_id: string;
 }
 
-async function matchFor(
+export async function matchFor(
   c: pg.ClientBase,
   s: StreamRef,
   cycle: number | undefined,
@@ -89,7 +92,7 @@ async function matchFor(
   return m;
 }
 
-interface InningsView {
+export interface InningsView {
   id: string;
   innings_no: 1 | 2;
   status: 'live' | 'completed';
@@ -116,7 +119,7 @@ interface InningsView {
   bowl_short: string;
 }
 
-async function inningsOf(c: pg.ClientBase, matchId: string): Promise<InningsView[]> {
+export async function inningsOf(c: pg.ClientBase, matchId: string): Promise<InningsView[]> {
   const r = await c.query<InningsView>(
     `SELECT i.id, i.innings_no, i.status, i.end_reason, i.target, i.runs, i.wickets, i.legal_balls,
             i.striker_id, i.non_striker_id, i.current_bowler_id, i.previous_over_bowler_id,
@@ -130,13 +133,13 @@ async function inningsOf(c: pg.ClientBase, matchId: string): Promise<InningsView
   return r.rows;
 }
 
-const currentInnings = (all: InningsView[]): InningsView => {
+export const currentInnings = (all: InningsView[]): InningsView => {
   const cur = all.find((i) => i.status === 'live') ?? all.at(-1);
   if (cur === undefined) throw new Error('match has no innings');
   return cur;
 };
 
-const scoreOfInnings = (i: InningsView): Score =>
+export const scoreOfInnings = (i: InningsView): Score =>
   scoreOf(i.runs, i.wickets, i.legal_balls, i.target);
 
 function summaryOf(s: StreamRef, m: MatchRow, cur: InningsView, lastSeq: number): MatchSummary {

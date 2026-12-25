@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AppConfig } from '../../config/env.js';
+import { HttpError } from '../../lib/errors.js';
 import { enforceRateLimit } from '../../lib/rate-limit.js';
 import {
   authenticate,
@@ -18,6 +19,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     requireUser: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
     requireAdmin: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    /** For public routes that know signed-in fans: no token, or a bad one, means a visitor. */
+    optionalUser: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   }
 }
 
@@ -28,6 +31,15 @@ export function registerAuth(app: FastifyInstance, deps: AuthDeps, config: AppCo
   });
   app.decorate('requireAdmin', async (request: FastifyRequest) => {
     request.user = await authenticate(deps, request.headers.authorization, { admin: true });
+  });
+
+  app.decorate('optionalUser', async (request: FastifyRequest) => {
+    if (request.headers.authorization === undefined) return;
+    try {
+      request.user = await authenticate(deps, request.headers.authorization);
+    } catch (err) {
+      if (!(err instanceof HttpError) || err.statusCode !== 401) throw err;
+    }
   });
 
   const authLimit = { limit: config.AUTH_RATE_LIMIT_PER_MIN, windowMs: 60_000 };

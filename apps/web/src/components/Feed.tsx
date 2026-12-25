@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { BallDTO } from '@krikbuzz/shared';
 import { happened, plural } from '../lib/format';
 import { live } from '../live/store';
+import { SourceLabel } from './SourceLabel';
 import { BallChip } from './BallChip';
 import { Empty } from './states';
 
@@ -32,19 +33,6 @@ const BIG: Partial<Record<string, string>> = {
   four: 'border-l-turf-text',
 };
 
-/** Says honestly whether the AI chose the line or the ready-made rules did. */
-function SourceLabel({ source }: { source: 'ai' | 'fallback' }) {
-  const ai = source === 'ai';
-  return (
-    <span
-      title={ai ? 'Line chosen by AI, numbers from the match' : 'Ready-made line, no AI used'}
-      className={`inline-block rounded border px-1 align-[1px] text-xs font-semibold ${ai ? 'border-sky text-sky' : 'border-line text-muted'}`}
-    >
-      {ai ? 'AI' : 'Auto'}
-    </span>
-  );
-}
-
 function Delivery({ ball }: { ball: BallDTO }) {
   const kind = ball.wicket !== null ? 'W' : (ball.boundary ?? '');
   const big = BIG[kind];
@@ -61,7 +49,15 @@ function Delivery({ ball }: { ball: BallDTO }) {
         </p>
         {ball.commentary !== null && (
           <p className="mt-1">
-            {ball.commentary.text} <SourceLabel source={ball.commentary.source} />
+            {ball.commentary.text}{' '}
+            <SourceLabel
+              source={ball.commentary.source}
+              title={
+                ball.commentary.source === 'ai'
+                  ? 'Line chosen by AI, numbers from the match'
+                  : 'Ready-made line, no AI used'
+              }
+            />
           </p>
         )}
       </div>
