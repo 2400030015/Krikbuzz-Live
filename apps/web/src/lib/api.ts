@@ -21,7 +21,12 @@ interface Parser<T> {
 export async function api<T>(
   path: string,
   schema: Parser<T>,
-  init: { method?: 'GET' | 'POST'; body?: unknown; auth?: boolean } = {},
+  init: {
+    method?: 'GET' | 'POST';
+    body?: unknown;
+    auth?: boolean;
+    headers?: Record<string, string>;
+  } = {},
 ): Promise<T> {
   const token = init.auth === false ? null : useAuth.getState().token;
   let res: Response;
@@ -29,6 +34,7 @@ export async function api<T>(
     res = await fetch(path, {
       method: init.method ?? 'GET',
       headers: {
+        ...init.headers,
         ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
         ...(token === null ? {} : { authorization: `Bearer ${token}` }),
       },

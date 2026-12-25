@@ -2,11 +2,14 @@ import { QueryClient } from '@tanstack/react-query';
 import {
   AskResponseSchema,
   AuthResponseSchema,
+  ChatListSchema,
+  ChatResponseSchema,
   LeaderboardResponseSchema,
   MyPredictionsResponseSchema,
   PredictionResponseSchema,
   ScorecardSchema,
   type AskBody,
+  type ChatBody,
   type LoginBody,
   type PredictionBody,
   type SignupBody,
@@ -41,6 +44,16 @@ export const postPrediction = (id: string, body: PredictionBody) =>
   api(match(id, 'predictions'), PredictionResponseSchema, { method: 'POST', body });
 export const postQuestion = (id: string, body: AskBody) =>
   api(match(id, 'ask'), AskResponseSchema, { method: 'POST', body });
+export const getChat = (id: string, search = '') =>
+  api(match(id, `chat${search}`), ChatListSchema, { auth: false });
+export const postChat = async (id: string, body: ChatBody, key: string) =>
+  (
+    await api(match(id, 'chat'), ChatResponseSchema, {
+      method: 'POST',
+      body,
+      headers: { 'idempotency-key': key },
+    })
+  ).message;
 export const postLogin = (body: LoginBody) =>
   api('/api/auth/login', AuthResponseSchema, { method: 'POST', body, auth: false });
 export const postSignup = (body: SignupBody) =>

@@ -1,6 +1,7 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { Announcer } from '../components/Announcer';
 import { AskView } from '../components/AskView';
+import { ChatView } from '../components/ChatView';
 import { Feed } from '../components/Feed';
 import { Header } from '../components/Header';
 import { LeaderboardView } from '../components/LeaderboardView';
@@ -33,6 +34,7 @@ function MatchSkeleton() {
 const TABS = [
   ['feed', 'Feed'],
   ['card', 'Scorecard'],
+  ['chat', 'Chat'],
   ['board', 'Leaderboard'],
   ['ask', 'Ask'],
 ] as const;
@@ -108,6 +110,9 @@ export function MatchPage() {
                 </Tabs.Content>
                 <Tabs.Content value="card" className="min-h-[70vh]">
                   <ScorecardView />
+                </Tabs.Content>
+                <Tabs.Content value="chat">
+                  <ChatView online={status !== 'offline'} />
                 </Tabs.Content>
                 <Tabs.Content value="board" className="min-h-[70vh]">
                   <LeaderboardView />

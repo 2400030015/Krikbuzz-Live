@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { AskResponse } from '@krikbuzz/shared';
 import { ApiError, messageOf } from '../lib/api';
 import { postQuestion } from '../lib/queries';
-import { MATCH_ID } from '../live/store';
+import { MATCH_ID } from '../live/match-id';
 
 export interface Asked {
   id: number;

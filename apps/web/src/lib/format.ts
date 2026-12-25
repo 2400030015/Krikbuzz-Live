@@ -33,5 +33,8 @@ export const plural = (n: number, one: string, many = `${one}s`): string =>
 
 export const rate = (n: number | null): string => (n === null ? '–' : n.toFixed(2));
 
+export const time = (iso: string): string =>
+  new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
 export const clock = (at: number): string =>
   new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });

@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { queryClient, keys } from '../lib/queries';
+import { useChat } from '../stores/chat';
+import { MATCH_ID } from './match-id';
 import { LiveConnection, initialView, type LiveView } from './connection';
 
-export const MATCH_ID = 'demo';
+export { MATCH_ID };
 
 export const useLive = create<LiveView>()(() => initialView);
 
@@ -21,7 +23,11 @@ export function useLiveConnection(): void {
           useLive.setState(change);
         },
         onEvent: (ev) => {
-          if (ev.type === 'leaderboard') {
+          if (ev.type === 'chat') {
+            const { chatSeq, matchId, user, text, createdAt } = ev;
+            const id = ev.id.replace(/^m:/, '');
+            useChat.getState().add({ id, chatSeq, matchId, user, text, createdAt });
+          } else if (ev.type === 'leaderboard') {
             void queryClient.invalidateQueries({ queryKey: keys.leaderboard });
           } else if (
             ev.type === 'prediction_window' &&
@@ -32,6 +38,7 @@ export function useLiveConnection(): void {
         },
         onReconcile: () => {
           void queryClient.invalidateQueries();
+          void useChat.getState().catchUp();
         },
       });
       connection.start();

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../src/App';
 import { queryClient } from '../src/lib/queries';
 import { useAsk } from '../src/stores/ask';
+import { useChat } from '../src/stores/chat';
 import { useAuth } from '../src/stores/auth';
 import { FakeServer, failure, socket } from './support/server';
 import { innings } from './support/sim';
@@ -34,6 +35,7 @@ beforeEach(() => {
   server.install();
   queryClient.clear();
   useAsk.setState({ asked: [], busy: false });
+  useChat.setState({ messages: null, hasMore: false, error: null });
   useAuth.getState().signOut();
 });
 afterEach(() => {
@@ -86,7 +88,7 @@ describe('match screen', () => {
     await start();
     await userEvent.click(screen.getByRole('tab', { name: 'Scorecard' }));
     expect(await screen.findByText('The scorecard did not load')).toBeInTheDocument();
-    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
     expect(await screen.findByText('No points in this match yet')).toBeInTheDocument();
   });
 
@@ -139,6 +141,76 @@ describe('ask the match', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Ask' }));
     await userEvent.click(screen.getByRole('button', { name: 'Run rate' }));
     expect(await screen.findByText('Too many questions. Try again in 12 seconds.')).toBeVisible();
+  });
+});
+
+describe('fan chat', () => {
+  const said = (chatSeq: number, text: string, name = 'Riya') => ({
+    id: String(chatSeq + 100),
+    chatSeq,
+    matchId: 'demo',
+    user: { id: name === 'Asha' ? user.id : 'u2', name },
+    text,
+    createdAt: '2026-12-25T10:00:00.000Z',
+  });
+  const frame = (m: ReturnType<typeof said>) => ({ ...m, type: 'chat', id: `m:${m.id}` });
+  const GET = 'GET /api/matches/demo/chat';
+  const POST = 'POST /api/matches/demo/chat';
+  const openChat = async (...messages: ReturnType<typeof said>[]) => {
+    server.routes.set(GET, () => ({ status: 200, body: { messages, hasMore: false } }));
+    await start();
+    await userEvent.click(screen.getByRole('tab', { name: 'Chat' }));
+    return screen.findByRole('log', { name: 'Fan chat' });
+  };
+
+  it('shows messages as text, adds live ones once, and fetches a missed one', async () => {
+    const log = await openChat(said(1, '<b>hello</b>'));
+    expect(within(log).getByText('<b>hello</b>')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Your message')).not.toBeInTheDocument();
+    expect(screen.getByText(/to join the chat/)).toBeInTheDocument();
+    server.routes.set(GET, (url) => {
+      expect(url.search).toBe('?afterSeq=2&limit=200');
+      return {
+        status: 200,
+        body: { messages: [said(3, 'three'), said(4, 'four')], hasMore: false },
+      };
+    });
+    act(() => {
+      socket().ready(80);
+      socket().frame(frame(said(2, 'two')), frame(said(2, 'two')), frame(said(4, 'four')));
+    });
+    await within(log).findByText('three');
+    const texts = within(log)
+      .getAllByRole('listitem')
+      .map((li) => li.lastChild?.textContent);
+    expect(texts).toEqual(['<b>hello</b>', 'two', 'three', 'four']);
+  });
+
+  it('sends a message, keeps a refused one, and counts down after too many', async () => {
+    useAuth.getState().signIn({ token: 't', user });
+    const log = await openChat();
+    expect(screen.getByText('No messages yet')).toBeInTheDocument();
+    const box = screen.getByLabelText('Your message');
+    server.routes.set(POST, () => ({ status: 200, body: { message: said(1, 'hi all', 'Asha') } }));
+    await userEvent.type(box, ' hi all {Enter}');
+    expect(server.bodies).toEqual([{ text: 'hi all' }]);
+    expect(within(log).getByText('You')).toBeInTheDocument();
+    expect(box).toHaveValue('');
+
+    server.routes.set(POST, () => failure(422, 'MESSAGE_BLOCKED', 'no'));
+    await userEvent.type(box, 'bad words{Enter}');
+    expect(await screen.findByText(/breaks the chat rules/)).toBeInTheDocument();
+    expect(box).toHaveValue('bad words');
+
+    server.routes.set(POST, () => ({
+      status: 429,
+      body: { error: { code: 'RATE_LIMITED', message: 'x', details: { retryAfterSec: 1 } } },
+    }));
+    await userEvent.type(box, '!{Enter}');
+    expect(await screen.findByText(/Wait 1 second/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+    await wait(1_100);
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
   });
 });
 

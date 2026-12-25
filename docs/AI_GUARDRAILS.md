@@ -65,3 +65,13 @@ These blockers do not affect P1–P8. P9-T01 re-checks everything and replaces t
 - Without the AI, or when it fails or takes over 5 s, keyword rules (English and Hinglish) understand the common questions and the answer is labelled "Auto".
 - The provider receives the question text, team names and player names. It receives no account data. Limits: 5 questions a minute per address for visitors, 15 for signed-in fans.
 - Not measured yet: how often the real model picks the right type (P11-T08).
+
+## Chat moderation as built
+
+- Order: 5 messages per 10 s per fan (one PostgreSQL counter for all servers), then the word list, then the AI, then save, then broadcast. A message is never shown before it has passed and been saved.
+- The word list (`apps/api/src/modules/chat/lexicon.ts`) covers English, Hindi and Hinglish, including spellings such as `f.u.c.k`, `sh1t`, `ch*tiya` and look-alike letters. It compares whole words, so "mishit" and "killer yorker" pass. The AI cannot overrule it.
+- The AI blocks, or allows with a confidence of at least 0.7. An unsure "allow" is refused. Its answer is waited for at most 2.5 s.
+- Without the AI, a message that passes the word list and has no link is published and recorded as `fallback`. This keeps normal chat working, and it means that new or indirect abuse without a listed word can get through while the AI is down.
+- Refused messages return 422, are stored as `blocked` for review and are never listed or broadcast.
+- The provider receives the message text only, not the sender. Display names are not moderated.
+- Not measured yet: accuracy and speed of the real model.
