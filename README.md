@@ -201,16 +201,12 @@ Why put balls aside **before** reading the old ones? Otherwise, a ball bowled in
 
 ### The life of a prediction
 
-```mermaid
-stateDiagram-v2
-  direction LR
-  [*] --> Open: previous over starts
-  Open --> Locked: first ball of the over
-  Locked --> Settled: over or innings ends
-  Open --> Void: innings ends before it starts
-  Settled --> [*]: 10, 3 or 0 points
-  Void --> [*]
-```
+| When                                   | The pick for that over is | What it means                          |
+| -------------------------------------- | ------------------------- | -------------------------------------- |
+| The over before it starts              | 🟢 **Open**               | One pick per fan                       |
+| Its first ball is bowled               | 🔒 **Locked**             | Too late, for everyone at once         |
+| The over ends, or the innings does     | 🏁 **Settled**            | 10, 3 or 0 points, and the board moves |
+| The innings ends before the over began | ⚪ **Void**               | No points, no harm                     |
 
 A pick and the first ball lock the same row in the database, so one of them is always clearly first.
 
